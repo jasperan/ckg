@@ -29,14 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MAX_QUERY_CHARS = 400
 TIMEOUT_SECONDS = 8
-PREAMBLE = """## Code Knowledge Graph (CKG) — Structure-Aware Context
-
-A dependency graph of this codebase (imports, function calls, git co-edits) was
-parsed ahead of time. The structure map below shows the *dependency cluster*
-for this task. Changing one file in the cluster often requires changing its
-neighbors — start exploration there instead of searching the whole filesystem."""
 
 INSTALL_GUIDANCE = """## Code Knowledge Graph (CKG) — not installed
 
@@ -49,21 +42,35 @@ with one of:
 (uv tool install puts `ckg` on your PATH. The dependency graph for a project
 is then built automatically on the first coding prompt.)"""
 
-# Same gate as the pi extension (pi/extensions/ckg/project.ts).
-CODING_KEYWORDS = (
-    "implement", "add ", "fix", "change", "refactor", "build", "create",
-    "modify", "update", "feature", "bug", "edit", "write", "debug", "deploy",
-    "function", "class", "module", "import", "api", "endpoint",
-    "test", "migrate", "upgrade", "rewrite", "optimize", "integrate",
-)
-CODING_PATTERNS = (
-    re.compile(
-        r"\b(implement|add|fix|change|refactor|build|create|modify|update|debug)\b.*"
-        r"\b(feature|bug|function|class|module|file|code|endpoint|api|test|support)\b",
-        re.IGNORECASE,
-    ),
-    re.compile(r"\b(write|edit)\b", re.IGNORECASE),
-)
+
+def _load_gate() -> dict:
+    """The gate shared with the pi extension (pi/extensions/ckg/gate.json)."""
+    gate_path = Path(__file__).resolve().parent.parent / "pi" / "extensions" / "ckg" / "gate.json"
+    try:
+        data = json.loads(gate_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+_GATE = _load_gate()
+MAX_QUERY_CHARS = int(_GATE.get("maxQueryChars", 400))
+PREAMBLE = str(_GATE.get("preamble") or "## Code Knowledge Graph (CKG) — Structure-Aware Context")
+MARKERS = tuple(_GATE.get("markers") or (".git", "pyproject.toml", "package.json"))
+CODING_KEYWORDS = tuple(_GATE.get("codingKeywords") or ())
+CODING_PATTERNS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (_GATE.get("codingPatterns") or ()))
+
+
+def _project_setting(project_root: Path, key: str, default):
+    """Read one key from ``<project>/.ckg/pi.json``, ignoring bad values."""
+    try:
+        cfg_path = project_root / ".ckg" / "pi.json"
+        if cfg_path.exists():
+            value = json.loads(cfg_path.read_text()).get(key, default)
+            return value if isinstance(value, type(default)) else default
+    except Exception:
+        pass
+    return default
 
 
 def injection_enabled(project_root: Path) -> bool:
@@ -71,17 +78,12 @@ def injection_enabled(project_root: Path) -> bool:
     env = os.environ.get("CKG_INJECT")
     if env is not None:
         return env.strip().lower() not in ("0", "false", "off", "no")
-    try:
-        cfg_path = project_root / ".ckg" / "pi.json"
-        if cfg_path.exists():
-            value = json.loads(cfg_path.read_text()).get("inject", True)
-            return value if isinstance(value, bool) else True
-    except Exception:
-        pass
-    return True
+    return _project_setting(project_root, "inject", True)
 
 
 def is_coding_prompt(prompt: str) -> bool:
+    if not CODING_KEYWORDS and not CODING_PATTERNS:
+        return True  # gate file missing: prefer injecting over silently skipping
     lower = prompt.lower()
     if sum(1 for kw in CODING_KEYWORDS if kw in lower) >= 2:
         return True
@@ -96,7 +98,7 @@ def detect_project(cwd: str) -> Path | None:
         if parent == home or parent == parent.parent:
             return None  # never treat $HOME or / as one project
         # `.git` is a file in worktrees and submodules.
-        if any((parent / m).exists() for m in (".git", "pyproject.toml", "package.json")):
+        if any((parent / m).exists() for m in MARKERS):
             return parent
     return None
 
@@ -109,10 +111,10 @@ def find_ckg() -> list[str] | None:
     here = Path(__file__).resolve()
     home = Path.home()
     candidates = [
-        here.parent.parent / ".venv" / "bin" / "ckg",       # repo checkout
+        here.parent.parent / ".venv" / "bin" / "ckg",  # repo checkout
         here.parent.parent.parent / ".venv" / "bin" / "ckg",  # plugin cache
-        home / "ckg" / ".venv" / "bin" / "ckg",             # curl installer default
-        home / ".local" / "bin" / "ckg",                     # uv tool / pip --user
+        home / "ckg" / ".venv" / "bin" / "ckg",  # curl installer default
+        home / ".local" / "bin" / "ckg",  # uv tool / pip --user
     ]
     for cand in candidates:
         if cand.exists():
@@ -142,12 +144,16 @@ def emit(context: str | None) -> int:
     if not context:
         print("{}")
         return 0
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "UserPromptSubmit",
-            "additionalContext": context,
-        }
-    }))
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "UserPromptSubmit",
+                    "additionalContext": context,
+                }
+            }
+        )
+    )
     return 0
 
 
@@ -169,10 +175,13 @@ def main() -> int:
             return emit(install_guidance_once(root))
 
         prompt = " ".join(raw_prompt.split())[:MAX_QUERY_CHARS]
+        inject_args = ["inject", "--root", str(root), "--refresh", "background"]
+        if _project_setting(root, "semantic", False):
+            inject_args.append("--semantic")
         proc = subprocess.run(
             # "--": the prompt may start with "-". "--refresh background": a
             # missing graph is built by a detached process, not here.
-            [*cmd, "inject", "--root", str(root), "--refresh", "background", "--", prompt],
+            [*cmd, *inject_args, "--", prompt],
             capture_output=True,
             text=True,
             timeout=TIMEOUT_SECONDS,

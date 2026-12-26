@@ -1,0 +1,15 @@
+{
+  "codingKeywords": [
+    "implement", "add ", "fix", "change", "refactor", "build", "create",
+    "modify", "update", "feature", "bug", "edit", "write", "debug", "deploy",
+    "function", "class", "module", "import", "api", "endpoint",
+    "test", "migrate", "upgrade", "rewrite", "optimize", "integrate"
+  ],
+  "codingPatterns": [
+    "\\b(implement|add|fix|change|refactor|build|create|modify|update|debug)\\b.*\\b(feature|bug|function|class|module|file|code|endpoint|api|test|support)\\b",
+    "\\b(write|edit)\\b"
+  ],
+  "markers": [".git", "pyproject.toml", "package.json"],
+  "maxQueryChars": 400,
+  "preamble": "## Code Knowledge Graph (CKG) — Structure-Aware Context\n\nA dependency graph of this codebase (imports, function calls, git co-edits) was\nparsed ahead of time. The structure map below shows the *dependency cluster*\nfor this task: anchor files found by lexical match plus their reach via\nimports/calls/co-edits. Changing one file in the cluster often requires\nchanging its neighbors — start exploration there instead of grepping the\nwhole filesystem."
+}

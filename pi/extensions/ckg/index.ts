@@ -25,8 +25,8 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isAbsolute, join } from "node:path";
 import { Type } from "typebox";
-import { describeFailure, installGuidance, runCli } from "./cli";
-import { saveSettings } from "./config";
+import { describeFailure, installGuidance, runCli } from "./cli.ts";
+import { loadSettings, saveSettings } from "./config.ts";
 import {
   abortBackground,
   buildMap,
@@ -35,9 +35,9 @@ import {
   statusBlock,
   type BuildHooks,
   type CkgSessionState,
-} from "./context";
-import { clearHud, notifyHud, updateHud, type CkgHudActivity } from "./hud";
-import { detectProject } from "./project";
+} from "./context.ts";
+import { clearHud, notifyHud, updateHud, type CkgHudActivity } from "./hud.ts";
+import { detectProject } from "./project.ts";
 
 interface ToolOutput {
   ok: boolean;
@@ -168,6 +168,7 @@ export default function (pi: ExtensionAPI) {
     async execute(_id, params, signal, _onUpdate, ctx) {
       const args = ["build", resolvePath(params.path, ctx)];
       if (params.pkg_root) args.push("--pkg-root", params.pkg_root);
+      if (loadSettings(detectProject(ctx.cwd)?.root).semantic) args.push("--semantic");
       return tool(ctx, "building…", "build done", async () => {
         const out = await execCli(ctx, args, signal, 600_000);
         if (out.ok) state.memo.clear();
@@ -213,6 +214,7 @@ export default function (pi: ExtensionAPI) {
       if (params.graph) args.push("--graph", resolvePath(params.graph, ctx));
       if (params.top_k !== undefined) args.push("--top-k", String(params.top_k));
       if (params.hops !== undefined) args.push("--hops", String(params.hops));
+      if (loadSettings(detectProject(ctx.cwd)?.root).semantic) args.push("--semantic");
       args.push("--", params.query); // "--": query may start with "-"
       return tool(ctx, "querying…", "query done", () => execCli(ctx, args, signal));
     },
@@ -231,6 +233,7 @@ export default function (pi: ExtensionAPI) {
     async execute(_id, params, signal, _onUpdate, ctx) {
       const args = ["inject", "--refresh", "sync"]; // explicit call: wait for a current graph
       if (params.root) args.push("--root", resolvePath(params.root, ctx));
+      if (loadSettings(detectProject(ctx.cwd)?.root).semantic) args.push("--semantic");
       args.push("--", params.query); // "--": query may start with "-"
       return tool(ctx, "injecting…", "map ready", () => execCli(ctx, args, signal, 600_000));
     },

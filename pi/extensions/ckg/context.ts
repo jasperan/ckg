@@ -24,11 +24,13 @@ import {
   runCli,
   runFile,
   type CliSpec,
-} from "./cli";
-import { loadSettings } from "./config";
-import { detectProject, graphCacheStamp, isCodingPrompt } from "./project";
+} from "./cli.ts";
+import { loadSettings } from "./config.ts";
+import gate from "./gate.json" with { type: "json" };
+import { detectProject, graphCacheStamp, isCodingPrompt } from "./project.ts";
+import { ServeWorker } from "./serve.ts";
 
-const MAX_QUERY_CHARS = 400;
+const MAX_QUERY_CHARS: number = gate.maxQueryChars;
 const MEMO_MAX = 32;
 const RETRY_TIMEOUT_MS = 4_000;
 const BUILD_TIMEOUT_MS = 10 * 60_000;
@@ -46,16 +48,27 @@ export interface CkgSessionState {
   background: Set<AbortController>;
   /** Recent structure maps, keyed by project, graph cache identity and query. */
   memo: Map<string, string>;
+  /** Warm `ckg serve` worker (started lazily on the first map request). */
+  worker: ServeWorker | null;
 }
 
 export function newSessionState(): CkgSessionState {
-  return { cli: undefined, buildsStarted: new Set(), setupStarted: false, background: new Set(), memo: new Map() };
+  return {
+    cli: undefined,
+    buildsStarted: new Set(),
+    setupStarted: false,
+    background: new Set(),
+    memo: new Map(),
+    worker: null,
+  };
 }
 
 /** Stop every background process of the session. */
 export function abortBackground(state: CkgSessionState): void {
   for (const controller of state.background) controller.abort();
   state.background.clear();
+  state.worker?.kill();
+  state.worker = null;
 }
 
 /** The CLI for this session, discovered once (discovery spawns a process). */
@@ -87,14 +100,7 @@ export function countAnchors(map: string): number {
   return n;
 }
 
-const PREAMBLE = `## Code Knowledge Graph (CKG) — Structure-Aware Context
-
-A dependency graph of this codebase (imports, function calls, git co-edits) was
-parsed ahead of time. The structure map below shows the *dependency cluster*
-for this task: anchor files found by lexical match plus their reach via
-imports/calls/co-edits. Changing one file in the cluster often requires
-changing its neighbors — start exploration there instead of grepping the
-whole filesystem.`;
+const PREAMBLE: string = gate.preamble;
 
 function inBackground(
   state: CkgSessionState,
@@ -124,6 +130,8 @@ function startPythonSetup(state: CkgSessionState, hooks?: BuildHooks): void {
         timeoutMs: SETUP_TIMEOUT_MS,
         signal,
       });
+      state.worker?.kill();
+      state.worker = null;
       state.cli = undefined; // look again: the venv may exist now
       return result.outcome === "ok" && sessionCli(state) !== null;
     },
@@ -186,18 +194,29 @@ export async function buildMap(
     hooks?.onInjectStart?.();
     // "--refresh background": never build inside this call. "--": the query may start with "-".
     const base = ["inject", "--root", project.root, "--refresh", "background"];
-    let result = await runCli(cli, [...base, "--", query], {
-      timeoutMs: settings.injectTimeoutMs,
-      cwd: project.root,
-    });
-    if (result.outcome === "timeout") {
-      // The usual cause is a slow database: retry once on the local graph only.
-      result = await runCli(cli, [...base, "--no-pgq", "--", query], {
-        timeoutMs: RETRY_TIMEOUT_MS,
+    if (settings.semantic) base.push("--semantic");
+    let body = "";
+    const payload: Record<string, unknown> = {
+      cmd: "inject",
+      root: project.root,
+      query,
+      refresh: "background",
+    };
+    if (settings.semantic) payload.semantic = true;
+    if (!state.worker) state.worker = new ServeWorker(cli, project.root);
+    const reply = await state.worker.request(payload, settings.injectTimeoutMs);
+    if (reply && reply.ok === true) {
+      body = typeof reply.map === "string" ? reply.map.trim() : "";
+    } else if (reply && reply.ok === false) {
+      body = "";
+    } else {
+      // Worker unavailable or timed out: one local-only one-shot call.
+      const result = await runCli(cli, [...base, "--no-pgq", "--", query], {
+        timeoutMs: Math.max(RETRY_TIMEOUT_MS, settings.injectTimeoutMs),
         cwd: project.root,
       });
+      body = result.outcome === "ok" ? result.stdout.trim() : "";
     }
-    const body = result.outcome === "ok" ? result.stdout.trim() : "";
     if (!body) {
       hooks?.onInjectDone?.(0);
       return null;

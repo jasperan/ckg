@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <strong>Structure-aware retrieval for coding agents.</strong> Parse your Python codebase into a
-  dependency graph, optionally store it in Oracle AI Database 26ai Free PGQ, and inject
-  dependency-aware context into <strong>pi</strong>, Claude Code, and Codex — so your agent finds
-  the right files, faster.
+  <strong>Structure-aware retrieval for coding agents.</strong> Parse your Python, TypeScript, and
+  JavaScript codebase into a dependency graph, optionally store it in Oracle AI Database 26ai Free
+  PGQ, and inject dependency-aware context into <strong>pi</strong>, Claude Code, and Codex — so
+  your agent finds the right files, faster.
 </p>
 
 <p align="center">
@@ -276,7 +276,7 @@ git clone https://github.com/jasperan/ckg.git && cd ckg && uv sync
 ### 1. Build a Graph
 
 ```bash
-# From the root of any Python project:
+# From the root of any Python / TypeScript / JavaScript project:
 ckg build .
 
 # Parsing /home/me/myapp (pkg_root=myapp) ...
@@ -286,8 +286,13 @@ ckg build .
 
 The cache lives in `.ckg/`, which ignores itself in git. You rarely need this command: `ckg inject`
 builds a missing graph and refreshes a stale one (sources edited, or new commits) on its own.
-`--pkg-root NAME` is only needed when the directory you build is itself a package whose import name
-differs from the directory name.
+`--pkg-root NAME` is only needed when the directory you build is itself a Python package whose import
+name differs from the directory name.
+
+Rebuilds are incremental: per-file parse results are cached in `.ckg/parse_cache.json` keyed by
+path, size and mtime, so an edit reparses only the edited file; co-edit edges are refreshed from the
+last built git HEAD instead of re-reading the whole history. `ckg build --semantic` additionally
+builds the optional embedding index (see [Retrieval Algorithm](#-retrieval-algorithm)).
 
 ### 2. Query the Graph
 
@@ -304,7 +309,9 @@ ckg query "add JWT authentication middleware"
 ```
 
 Scores are Personalized PageRank mass (they sum to 1 over the neighbourhood). `--json` prints the
-full result, including a per-file score. A query that names nothing in the code returns no results.
+full result, including per-file and per-symbol scores (`file_scores`, `symbol_scores`). A query that
+names nothing in the code returns no results — unless the graph carries an embedding index, in which
+case the nearest nodes become the anchors (see [Retrieval Algorithm](#-retrieval-algorithm)).
 
 ### 3. (Optional) Store in Oracle PGQ
 
@@ -343,6 +350,8 @@ ckg inject -- "fix the rate limiter bug"
 # ### Anchor Files (lexical match)
 #
 # - `core/rate_limiter.py` — Token-bucket rate limiting.
+#     - `RateLimiter.allow` (L42) — def allow(self, key: str) -> bool. Check one request.
+#     - `RateLimiter` (L18) — class RateLimiter
 #
 # ### Dependency Reach (2-hop imports, calls, co-edits)
 #
@@ -355,11 +364,11 @@ ckg inject -- "fix the rate limiter bug"
 #   ...
 ```
 
-The output is a markdown blob ready to append to your agent's context. Reach files are listed most
-relevant first, each with how it relates to the anchors. Text taken from the repository (paths,
-docstrings) and the query itself are rendered as single bounded lines without markdown structure,
-so they cannot pose as instructions. Exit code 1 means there is no map: nothing in the code matches
-the query.
+The output is a markdown blob ready to append to your agent's context. Each anchor file lists its
+top-ranked symbols with line numbers and signatures; reach files are listed most relevant first,
+each with how it relates to the anchors. Text taken from the repository (paths, docstrings) and the
+query itself are rendered as single bounded lines without markdown structure, so they cannot pose as
+instructions. Exit code 1 means there is no map: nothing in the code matches the query.
 
 ## 🔌 pi Plugin (detailed)
 
@@ -375,8 +384,13 @@ again.
    map. A stale cache is still used, and refreshed behind the scenes.
 3. Runs hybrid retrieval against your prompt — via **Oracle PGQ** when `CKG_ORACLE_DSN` is set,
    in-memory otherwise.
-4. Appends a compact structure map (anchor files + dependency reach) to the system prompt, behind
-   the `before_agent_start` event — footer shows `✓ CKG map injected (n anchors)`.
+4. Appends a compact structure map (anchor files with their top symbols and line numbers +
+   dependency reach) to the system prompt, behind the `before_agent_start` event — footer shows
+   `✓ CKG map injected (n anchors)`.
+
+The first map request in a session starts a long-lived `ckg serve` worker over JSON lines; later
+prompts reuse it, so the graph JSON and indexes are parsed once per session instead of once per
+prompt. If the worker is unavailable or times out, the extension falls back to one-shot `ckg inject`.
 
 Keyword-gated (only coding prompts) and time-boxed: the lookup is awaited for at most
 `injectTimeoutMs` (6 s by default; about a second on a 1,700-file project), retried once without the
@@ -425,6 +439,12 @@ The hybrid retrieval pipeline runs in three steps:
    every token is weighted by rarity: a word that appears in most nodes — the project's own name,
    say — contributes nothing. Only matches close to the best one become anchors.
 
+   **Semantic fallback (optional).** A prompt that names no identifier ("throttle traffic") finds
+   no lexical anchor. When the graph carries an embedding index (built with `ckg build --semantic`,
+   `CKG_SEMANTIC=1`, or `"semantic": true` in `.ckg/pi.json`), the query is embedded and the
+   nearest nodes become the anchors instead. Backends are optional (`fastembed` or
+   `sentence-transformers`); without one, or without the index, lexical-only behavior is unchanged.
+
 2. **Graph reach** — the 2-hop neighbourhood of the anchors via Oracle PGQ `MATCH` (or an in-memory
    walk), in both edge directions. These are the files a keyword search *misses* — the imports,
    callers, and co-edited siblings.
@@ -433,6 +453,9 @@ The hybrid retrieval pipeline runs in three steps:
    proportion to match strength. Relevance travels both ways along an edge, with a weight per edge
    kind and direction (a matched symbol lifts the file that defines it; a function lifts its
    callers), and co-edit edges count for more the more often two files changed together.
+
+Each anchor file in the injected map lists its top-ranked symbols (`rel:line` — signature), so the
+agent can jump straight to a definition instead of grepping for it.
 
 ```python
 from ckg.graph import build_graph
@@ -446,10 +469,12 @@ results = hybrid_retrieve(
     hops=2,       # graph reach depth
     top_k=10,     # results to return
 )
-# results["results"]     → [{node_id, score, text}, ...]
-# results["anchors"]     → ["sym:api/gateway.py::Gateway", ...]
-# results["file_scores"] → {"file:api/gateway.py": 0.31, ...}
-# results["method"]      → "memory" or "pgq"
+# results["results"]      → [{node_id, score, text}, ...]
+# results["anchors"]      → ["sym:api/gateway.py::Gateway", ...]
+# results["file_scores"]  → {"file:api/gateway.py": 0.31, ...}
+# results["symbol_scores"]→ {"sym:api/gateway.py::Gateway": 0.22, ...}
+# results["semantic"]     → False (True when the embedding index supplied the anchors)
+# results["method"]       → "memory", "pgq", or with "(semantic)" when semantic anchors were used
 ```
 
 ## ⚙️ Configuration
@@ -464,6 +489,7 @@ file wins. Used by the pi extension; the Claude Code hook honours `inject`.
   "inject": true,
   "autoBuild": true,
   "keywordGate": true,
+  "semantic": false,
   "injectTimeoutMs": 6000
 }
 ```
@@ -473,7 +499,11 @@ file wins. Used by the pi extension; the Claude Code hook honours `inject`.
 | `inject` | `true` | Add the structure map to coding prompts |
 | `autoBuild` | `true` | Build a missing graph in the background |
 | `keywordGate` | `true` | Only act on prompts that look like coding tasks |
+| `semantic` | `false` | Build/use the embedding index when lexical anchors miss |
 | `injectTimeoutMs` | `6000` | How long a prompt may wait for the map (1000–30000) |
+
+The keyword gate, preamble, project markers and query-length limit live in one shared file,
+`pi/extensions/ckg/gate.json`, read by both the pi extension and the Claude Code hook.
 
 ### Environment variables
 
@@ -488,6 +518,8 @@ file wins. Used by the pi extension; the Claude Code hook honours `inject`.
 | `CKG_CLI` | — | Explicit path to the `ckg` CLI (bypasses discovery) |
 | `CKG_INJECT` | `1` | `0` disables transparent injection (footer shows `○ CKG off`) |
 | `CKG_AUTOBUILD` | `1` | `0` disables background graph building (pi) |
+| `CKG_SEMANTIC` | — | `1` builds the embedding index on `ckg build` and uses it for lexical misses |
+| `CKG_EMBED_MODEL` | backend default | Embedding model name for the semantic index |
 | `CKG_SKIP_POSTINSTALL` | — | `1` skips the Python setup during `npm install` |
 | `CKG_SKIP_SETUP` | — | `1` stops the pi extension from setting Python up on first use |
 
@@ -495,23 +527,27 @@ Retrieval depth and result counts are per call: `ckg query --k-anchor/--hops/--t
 
 ## 🧩 Edge Types
 
-CKG parses four edge types from your source tree and git history:
+CKG parses four edge types from your source tree and git history, for Python, TypeScript and
+JavaScript (`.py`, `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`):
 
 | Edge | Direction | Source | Meaning |
 |------|:---------:|--------|---------|
-| **import** | directed | AST `import` / `from X import` | File A depends on file B |
-| **call** | directed | AST `Call` nodes | Function A calls function B |
+| **import** | directed | AST `import` / `from X import`; tree-sitter `import`/`require` | File A depends on file B |
+| **call** | directed | AST `Call` nodes; tree-sitter `call_expression`/`new_expression` | Function A calls function B |
 | **co_edit** | undirected, weighted | `git log --name-only` | Files A and B changed in the same commit (`weight` = how often) |
-| **contains** | directed | AST top-level symbols | File contains a function/class/method |
+| **contains** | directed | top-level symbols | File contains a function/class/method |
 
-Call edges are resolved conservatively, through what the calling file can actually see: names it
-defines or imports (aliases included), `self`/`super()` and inherited methods, attributes of
-imported modules, and methods on values whose class is visible from a constructor call or an
-annotation. A method call on a value of unknown type is linked only when exactly one class
+Python call edges are resolved conservatively, through what the calling file can actually see:
+names it defines or imports (aliases included), `self`/`super()` and inherited methods, attributes
+of imported modules, and methods on values whose class is visible from a constructor call or an
+annotation. TypeScript/JavaScript call edges use the same resolver: local and imported names
+(including default, named and namespace imports, `require()`), `this`/`super` methods, and
+inheritance. A method call on a value of unknown type is linked only when exactly one class
 reachable from the file defines that method. Names are never matched across the whole tree.
 
-Commits touching more than 10 Python files, and a repository's first commit, are ignored for
-co-edits: they say nothing about which files belong together.
+Commits touching more than 10 source files, and a repository's first commit, are ignored for
+co-edits: they say nothing about which files belong together. Co-edit edges are cached per git HEAD
+and refreshed incrementally from the commits since the last build.
 
 Files come from `git ls-files` (so `.gitignore` is honoured) or, outside git, from a directory walk
 that skips virtualenvs, caches and top-level `build/` / `dist/`.
@@ -525,6 +561,10 @@ that skips virtualenvs, caches and top-level `build/` / `dist/`.
 | `MEMORY_GRAPH_NODES` | `id`, `domain`, `text`, `updated_ts` | `(id, domain)` |
 | `MEMORY_GRAPH_EDGES` | `src`, `dst`, `kind`, `weight`, `domain`, `updated_ts` | `(src, dst, kind, domain)` |
 
+The local graph file stores the same node/edge data plus a lexical index (`lex`), an optional
+embedding index (`sem`), and a fingerprint of the sources. Symbol nodes also carry `line`,
+`signature`, `doc`; file nodes carry `lang`.
+
 The property graph (`ckg_code_graph`) layers SQL/PGQ over both tables so
 `GRAPH_TABLE ... MATCH` queries traverse dependencies entirely in the database.
 
@@ -534,23 +574,26 @@ The property graph (`ckg_code_graph`) layers SQL/PGQ over both tables so
 ckg/
   src/ckg/
     graph/
-      parser.py           # AST parsing: files, symbols, import/call/co_edit edges
+      parser.py           # Python AST + tree-sitter TS/JS parsing, per-file cache, edges
       builder.py          # build_graph, CodeGraph, graph validation, structure map rendering
-      cache.py            # .ckg/ cache: fingerprint, atomic write, background rebuild
+      cache.py            # .ckg/ cache: fingerprint, parse cache, incremental co-edits, memo
     storage/
       oracle_pgq.py       # Oracle PGQ: schema, transactional load, GRAPH_TABLE MATCH
       connection.py       # CKG_ORACLE_* env config, pool, oracle-summary
     retrieval/
       lexical.py          # Tokenizer, rarity-weighted index, anchor selection
+      semantic.py         # Optional embedding index + nearest-node fallback anchors
       hybrid.py           # Lexical anchors → graph reach → PPR pipeline
       pagerank.py         # Personalized PageRank (sparse NumPy)
     claude/
       plugin.py           # Agent integration: detect project, load graph, inject
       prompts.py          # Wrapper template for the injected map
     cli/
-      main.py             # CLI: build, load, query, inject, oracle-status
+      main.py             # CLI: build, load, query, inject, serve, oracle-status
   pi/
     extensions/ckg/       # pi plugin: injection, ckg_* tools, /ckg, HUD (hud.ts)
+      gate.json           # Shared keyword gate, preamble, markers (also read by the hook)
+      serve.ts            # Warm `ckg serve` worker client
     tsconfig.json         # Type-check configuration (npm run typecheck)
   skills/
     ckg/                  # Claude Code / Codex / OpenCode skill
@@ -578,9 +621,12 @@ ckg/
 uv sync                                    # Python environment incl. dev tools
 uv run pytest tests/ -q                    # tests (no database needed)
 uv run ruff check src tests hooks benchmarks && uv run mypy
-npm ci --ignore-scripts && npm run typecheck   # pi extension
+npm ci --ignore-scripts && npm run typecheck && npm test   # pi extension
 CKG_ORACLE_LIVE=1 uv run pytest tests/test_oracle_live.py -q   # needs CKG_ORACLE_DSN
 ```
+
+`ckg serve` is a persistent JSON-lines worker (`inject`, `query`, `ping`) used by the pi extension
+for warm queries; the CLI and the Claude Code hook keep using one-shot commands.
 
 The live tests create and drop their own `CKG_TEST_*` tables and write only to `ckg_test_*`
 domains, so they are safe on a shared database.

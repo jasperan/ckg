@@ -16,7 +16,7 @@
  *   ✓ CKG map injected (n anchors)       — feedback after success
  */
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { loadSettings } from "./config";
+import { loadSettings } from "./config.ts";
 
 export type CkgHudState = "on" | "off" | "no-cli";
 

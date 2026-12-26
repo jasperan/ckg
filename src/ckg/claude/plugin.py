@@ -49,7 +49,14 @@ def detect_project(cwd: Path | None = None) -> Path | None:
     return None
 
 
-def _load_graph(project_root: Path, graph_path: Path, refresh: str) -> dict | None:
+def _load_graph(
+    project_root: Path,
+    graph_path: Path,
+    refresh: str,
+    *,
+    memo=None,
+    semantic: bool = False,
+) -> dict | None:
     """The project's graph, built or refreshed according to ``refresh``.
 
     auto        missing → build now; stale → use it, rebuild in the background
@@ -58,29 +65,38 @@ def _load_graph(project_root: Path, graph_path: Path, refresh: str) -> dict | No
                 a background build, a stale one is used and rebuilt behind it
     """
     graph: dict | None
-    try:
-        graph = read_graph(graph_path)
-    except (OSError, ValueError):  # absent, unreadable or not a ckg graph
-        graph = None
+    if memo is not None:
+        graph = memo.get(graph_path)
+    else:
+        try:
+            graph = read_graph(graph_path)
+        except (OSError, ValueError):  # absent, unreadable or not a ckg graph
+            graph = None
     if graph is not None and graph.get("meta", {}).get("schema") != SCHEMA_VERSION:
         graph = None  # written by an older version: unusable for ranking
 
     pkg_root = (graph or {}).get("meta", {}).get("pkg_root") or project_root.name
     if graph is None:
         if refresh == "background":
-            spawn_background_build(project_root, pkg_root=pkg_root, output=graph_path)
+            spawn_background_build(project_root, pkg_root=pkg_root, output=graph_path, semantic=semantic)
             return None
         try:
-            return build_and_store(project_root, pkg_root=pkg_root, output=graph_path)
+            built = build_and_store(project_root, pkg_root=pkg_root, output=graph_path, semantic=semantic)
         except OSError:
             return None
+        if memo is not None:
+            memo.put(graph_path, built)
+        return built
     if is_stale(graph, project_root):
         if refresh == "sync":
             try:
-                return build_and_store(project_root, pkg_root=pkg_root, output=graph_path)
+                built = build_and_store(project_root, pkg_root=pkg_root, output=graph_path, semantic=semantic)
             except OSError:
                 return graph
-        spawn_background_build(project_root, pkg_root=pkg_root, output=graph_path)
+            if memo is not None:
+                memo.put(graph_path, built)
+            return built
+        spawn_background_build(project_root, pkg_root=pkg_root, output=graph_path, semantic=semantic)
     return graph
 
 
@@ -93,6 +109,8 @@ def build_context_map(
     domain: str | None = None,
     graph_name: str = "ckg_code_graph",
     refresh: str = "auto",
+    semantic: bool | None = None,
+    memo=None,
 ) -> str | None:
     """Build a context map for a query against the project's code graph.
 
@@ -104,6 +122,9 @@ def build_context_map(
         domain: PGQ domain scope.
         graph_name: Oracle property graph name.
         refresh: How to treat a missing or stale cache; see ``REFRESH_MODES``.
+        semantic: Build/use the embedding index when lexical anchors miss.
+            None uses the graph's index when present; False disables it.
+        memo: Optional ``GraphMemo`` for warm, in-process graph reuse.
 
     Returns:
         A markdown structure map, or None when no graph is available yet or
@@ -113,18 +134,24 @@ def build_context_map(
         raise ValueError(f"refresh must be one of {REFRESH_MODES}, got {refresh!r}")
     project_root = Path(project_root)
     graph_path = (cache_dir or (project_root / CACHE_DIR)) / CACHE_FILE
-    graph = _load_graph(project_root, graph_path, refresh)
+    graph = _load_graph(project_root, graph_path, refresh, memo=memo, semantic=bool(semantic))
     if graph is None:
         return None
 
     results = hybrid_retrieve(
-        query, graph,
-        mem=mem, domain=domain, graph_name=graph_name,
-        k_anchor=5, hops=2, top_k=10,
+        query,
+        graph,
+        mem=mem,
+        domain=domain,
+        graph_name=graph_name,
+        k_anchor=5,
+        hops=2,
+        top_k=10,
+        semantic=semantic,
     )
 
-    # Lexical anchors are the entry points; symbol anchors are lifted to the
-    # file that contains them.
+    # Lexical (or semantic) anchors are the entry points; symbol anchors are
+    # lifted to the file that contains them.
     anchors: list[str] = []
     for a in results["anchors"]:
         if a.startswith("sym:"):
@@ -136,7 +163,11 @@ def build_context_map(
         return None
 
     return render_structure_map(
-        anchors, CodeGraph.from_dict(graph), query=query, scores=results["file_scores"],
+        anchors,
+        CodeGraph.from_dict(graph),
+        query=query,
+        scores=results["file_scores"],
+        symbol_scores=results.get("symbol_scores"),
     )
 
 

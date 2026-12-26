@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -39,8 +40,7 @@ def _oracle_mem():
     if mem is None:
         reason = last_connect_error() or "connection failed"
         print(
-            f"warning: Oracle configured but unreachable ({reason}); "
-            "using in-memory retrieval",
+            f"warning: Oracle configured but unreachable ({reason}); using in-memory retrieval",
             file=sys.stderr,
         )
     return mem, cfg
@@ -79,13 +79,20 @@ def cmd_build(args: argparse.Namespace) -> int:
 
         pkg_root = args.pkg_root or tree.name
         output = Path(args.output) if args.output else cache_path(tree)
+        semantic = bool(getattr(args, "semantic", False))
         if not quiet:
             print(f"Parsing {tree} (pkg_root={pkg_root}) ...")
         try:
-            graph = build_and_store(tree, pkg_root=pkg_root, output=output)
+            graph = build_and_store(tree, pkg_root=pkg_root, output=output, semantic=semantic)
         except OSError as exc:
             print(f"error: cannot write graph to {output}: {exc}", file=sys.stderr)
             return 1
+        if semantic and "sem" not in graph:
+            print(
+                "warning: semantic index not built — install fastembed or "
+                "sentence-transformers, or drop --semantic",
+                file=sys.stderr,
+            )
         if not quiet:
             print(f"Wrote {len(graph['nodes'])} nodes, {len(graph['edges'])} edges → {output}")
             print(f"  files: {graph['meta']['n_files']}")
@@ -148,7 +155,12 @@ def cmd_load(args: argparse.Namespace) -> int:
     graph_path = Path(args.graph) if args.graph else cache_path(tree)
     try:
         try:
-            graph = build_and_store(tree, pkg_root=pkg_root, output=graph_path)
+            graph = build_and_store(
+                tree,
+                pkg_root=pkg_root,
+                output=graph_path,
+                semantic=bool(getattr(args, "semantic", False)),
+            )
         except OSError as exc:
             print(f"error: cannot write graph to {graph_path}: {exc}", file=sys.stderr)
             return 1
@@ -157,11 +169,16 @@ def cmd_load(args: argparse.Namespace) -> int:
         try:
             ensure_schema(mem, table_prefix=cfg["table_prefix"])
             n, e = replace_domain_graph(
-                mem, list(graph["nodes"].values()), graph["edges"],
-                domain=domain, table_prefix=cfg["table_prefix"],
+                mem,
+                list(graph["nodes"].values()),
+                graph["edges"],
+                domain=domain,
+                table_prefix=cfg["table_prefix"],
             )
             create_property_graph(
-                mem, graph_name=cfg["graph_name"], table_prefix=cfg["table_prefix"],
+                mem,
+                graph_name=cfg["graph_name"],
+                table_prefix=cfg["table_prefix"],
             )
         except Exception as exc:  # driver errors carry the ORA code on the first line
             first = (str(exc).splitlines() or [type(exc).__name__])[0]
@@ -212,8 +229,7 @@ def _graph_for_query(graph_path: Path, mem, cfg) -> dict | None:
     except FileNotFoundError:
         pass
     except (OSError, ValueError) as exc:
-        print(f"error: cannot read graph {graph_path}: {exc}. Re-run 'ckg build'.",
-              file=sys.stderr)
+        print(f"error: cannot read graph {graph_path}: {exc}. Re-run 'ckg build'.", file=sys.stderr)
         return None
 
     if mem is not None:
@@ -242,13 +258,15 @@ def cmd_query(args: argparse.Namespace) -> int:
         if graph is None:
             return 1
         results = hybrid_retrieve(
-            args.query, graph,
+            args.query,
+            graph,
             mem=mem,
             domain=cfg["domain"] if cfg else None,
             k_anchor=_opt(args.k_anchor, 5),
             hops=_opt(args.hops, 2),
             top_k=_opt(args.top_k, 10),
             graph_name=cfg["graph_name"] if cfg else "ckg_code_graph",
+            semantic=True if getattr(args, "semantic", False) else None,
         )
     finally:
         close_pgq(mem)
@@ -282,6 +300,7 @@ def cmd_inject(args: argparse.Namespace) -> int:
             domain=cfg["domain"] if cfg else None,
             graph_name=cfg["graph_name"] if cfg else "ckg_code_graph",
             refresh=getattr(args, "refresh", "auto"),
+            semantic=True if getattr(args, "semantic", False) else None,
         )
     finally:
         close_pgq(mem)
@@ -291,6 +310,92 @@ def cmd_inject(args: argparse.Namespace) -> int:
         return 1
 
     print(result)
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    """Persistent JSON-lines worker: warm graph cache for the pi extension.
+
+    Requests are one JSON object per line on stdin; each gets one JSON
+    response line on stdout. Supported commands: ``inject``, ``query``,
+    ``ping``.
+    """
+    from ckg.claude.plugin import REFRESH_MODES, inject_context
+    from ckg.graph.cache import GraphMemo
+    from ckg.retrieval.hybrid import hybrid_retrieve
+    from ckg.storage.connection import close_pgq
+
+    memo = GraphMemo()
+    mem, cfg = (None, None)
+    if not getattr(args, "no_pgq", False):
+        mem, cfg = _oracle_mem()
+    try:
+        for raw_line in sys.stdin:
+            line = raw_line.strip()
+            if not line:
+                continue
+            request = None
+            try:
+                request = json.loads(line)
+                if not isinstance(request, dict):
+                    raise ValueError("request must be a JSON object")
+                request_id = request.get("id")
+                command = request.get("cmd", "inject")
+                if command == "ping":
+                    response: dict = {"ok": True, "pid": os.getpid()}
+                elif command == "inject":
+                    root = Path(request["root"]).resolve() if request.get("root") else None
+                    refresh = request.get("refresh", "background")
+                    if refresh not in REFRESH_MODES:
+                        raise ValueError(f"refresh must be one of {REFRESH_MODES}")
+                    result = inject_context(
+                        str(request.get("query", "")),
+                        project_root=root,
+                        mem=mem,
+                        domain=cfg["domain"] if cfg else None,
+                        graph_name=cfg["graph_name"] if cfg else "ckg_code_graph",
+                        refresh=refresh,
+                        semantic=True if request.get("semantic") else None,
+                        memo=memo,
+                    )
+                    response = {"ok": True, "map": result}
+                elif command == "query":
+                    graph_path = Path(request.get("graph") or ".ckg/code_graph.json")
+                    graph = memo.get(graph_path)
+                    if graph is None:
+                        raise ValueError(f"no graph at {graph_path}")
+                    results = hybrid_retrieve(
+                        str(request.get("query", "")),
+                        graph,
+                        mem=mem,
+                        domain=cfg["domain"] if cfg else None,
+                        k_anchor=int(request.get("k_anchor", 5)),
+                        hops=int(request.get("hops", 2)),
+                        top_k=int(request.get("top_k", 10)),
+                        graph_name=cfg["graph_name"] if cfg else "ckg_code_graph",
+                        semantic=True if request.get("semantic") else None,
+                    )
+                    response = {"ok": True, "results": results}
+                else:
+                    raise ValueError(f"unknown command: {command}")
+                if request_id is not None:
+                    response["id"] = request_id
+            except Exception as exc:  # one bad request must not kill the worker
+                detail = (str(exc).splitlines() or [type(exc).__name__])[0][:200]
+                response = {"ok": False, "error": detail}
+                try:
+                    if isinstance(request, dict) and request.get("id") is not None:
+                        response["id"] = request["id"]
+                except Exception:
+                    pass
+            try:
+                print(json.dumps(response), flush=True)
+            except BrokenPipeError:
+                break
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass
+    finally:
+        close_pgq(mem)
     return 0
 
 
@@ -309,6 +414,11 @@ def main() -> int:
     sp_build.add_argument("--pkg-root", help="Top-level package name (default: dir name)")
     sp_build.add_argument("--output", help="Output path (default: <path>/.ckg/code_graph.json)")
     sp_build.add_argument("--quiet", action="store_true", help="Print errors only")
+    sp_build.add_argument(
+        "--semantic",
+        action="store_true",
+        help="Also build the optional embedding index (needs fastembed or sentence-transformers)",
+    )
     sp_build.add_argument("--lock", help=argparse.SUPPRESS)  # removed when the build ends
     sp_build.set_defaults(func=cmd_build)
 
@@ -321,6 +431,7 @@ def main() -> int:
     sp_load.add_argument("--pkg-root", help="Top-level package name (default: dir name)")
     sp_load.add_argument("--graph", help="Graph cache path (default: <path>/.ckg/code_graph.json)")
     sp_load.add_argument("--domain", help="PGQ domain scope (overrides CKG_ORACLE_DOMAIN)")
+    sp_load.add_argument("--semantic", action="store_true", help="Also build the embedding index")
     sp_load.set_defaults(func=cmd_load)
 
     # oracle-status
@@ -336,15 +447,18 @@ def main() -> int:
     sp_query.add_argument(
         "--graph",
         help="Path to a graph JSON (default: .ckg/code_graph.json; when absent "
-             "and Oracle is configured, the graph stored there is used)",
+        "and Oracle is configured, the graph stored there is used)",
     )
     sp_query.add_argument("--k-anchor", type=_non_negative, help="Max lexical anchors (default 5)")
     sp_query.add_argument("--hops", type=_positive, help="Graph reach depth (default 2)")
     sp_query.add_argument("--top-k", type=_non_negative, help="Top results to return (default 10)")
     sp_query.add_argument("--json", action="store_true", help="Print the result as JSON")
     sp_query.add_argument(
-        "--no-pgq", action="store_true", help="Force in-memory retrieval (skip Oracle)"
+        "--semantic",
+        action="store_true",
+        help="Use the graph's embedding index when lexical anchors find nothing",
     )
+    sp_query.add_argument("--no-pgq", action="store_true", help="Force in-memory retrieval (skip Oracle)")
     sp_query.set_defaults(func=cmd_query)
 
     # inject
@@ -352,15 +466,28 @@ def main() -> int:
     sp_inject.add_argument("query", help="Task description")
     sp_inject.add_argument("--root", help="Project root (auto-detected if omitted)")
     sp_inject.add_argument(
-        "--refresh", choices=("auto", "sync", "background"), default="auto",
+        "--refresh",
+        choices=("auto", "sync", "background"),
+        default="auto",
         help="Missing or stale graph cache: 'auto' builds a missing one now and "
-             "refreshes a stale one in the background (default); 'sync' always "
-             "builds now; 'background' never builds in this process",
+        "refreshes a stale one in the background (default); 'sync' always "
+        "builds now; 'background' never builds in this process",
     )
     sp_inject.add_argument(
-        "--no-pgq", action="store_true", help="Force in-memory retrieval (skip Oracle)"
+        "--semantic",
+        action="store_true",
+        help="Use (and build, when refreshing) the embedding index for lexical misses",
     )
+    sp_inject.add_argument("--no-pgq", action="store_true", help="Force in-memory retrieval (skip Oracle)")
     sp_inject.set_defaults(func=cmd_inject)
+
+    # serve
+    sp_serve = sub.add_parser(
+        "serve",
+        help="Persistent JSON-lines worker for warm structure maps (used by the pi extension)",
+    )
+    sp_serve.add_argument("--no-pgq", action="store_true", help="Force in-memory retrieval (skip Oracle)")
+    sp_serve.set_defaults(func=cmd_serve)
 
     args = ap.parse_args()
     return args.func(args)

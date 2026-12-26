@@ -17,6 +17,7 @@ from collections import deque
 
 from ckg.retrieval.lexical import seed_from_query
 from ckg.retrieval.pagerank import personalized_pagerank
+from ckg.retrieval.semantic import semantic_seeds
 
 
 def hybrid_retrieve(
@@ -29,6 +30,7 @@ def hybrid_retrieve(
     hops: int = 2,
     top_k: int = 10,
     graph_name: str = "ckg_code_graph",
+    semantic: bool | None = None,
 ) -> dict:
     """Run the full hybrid retrieval pipeline.
 
@@ -42,6 +44,9 @@ def hybrid_retrieve(
         hops: Graph reach depth.
         top_k: Number of top results to return.
         graph_name: Oracle PGQ property graph name.
+        semantic: Whether to fall back to the graph's embedding index when no
+            lexical anchor matches. None uses the index when the graph has
+            one; False disables the fallback.
 
     Returns:
         dict with:
@@ -50,19 +55,30 @@ def hybrid_retrieve(
           - anchor_labels: short display names of the anchors
           - file_scores: {file_id: score} for every file in the neighbourhood
             (a file's own score plus that of its symbols)
+          - symbol_scores: {sym_id: score} for every symbol in the neighbourhood
+          - semantic: True when the anchors came from the embedding index
           - method: "pgq", "memory", or "memory (...)" with the reason PGQ was
             not used
 
-    A query that names nothing in the graph returns no results: without an
-    anchor there is nothing to rank against.
+    A query that names nothing in the graph and has no semantic index returns
+    no results: without an anchor there is nothing to rank against.
     """
     nodes = graph.get("nodes", {})
     seeds = seed_from_query(query, nodes, k=k_anchor, index=graph.get("lex"))
+    semantic_used = False
+    if not seeds and semantic is not False and graph.get("sem"):
+        seeds = semantic_seeds(query, nodes, graph["sem"], k=k_anchor)
+        semantic_used = bool(seeds)
     anchors = list(seeds)
     method = "memory"
     if not seeds:
         return {
-            "results": [], "anchors": [], "anchor_labels": [], "file_scores": {},
+            "results": [],
+            "anchors": [],
+            "anchor_labels": [],
+            "file_scores": {},
+            "symbol_scores": {},
+            "semantic": False,
             "method": f"{method} (no lexical match)",
         }
 
@@ -72,7 +88,11 @@ def hybrid_retrieve(
             from ckg.storage.oracle_pgq import match_neighborhood_bulk
 
             matched = match_neighborhood_bulk(
-                mem, anchors=anchors, domain=domain, hops=hops, graph_name=graph_name,
+                mem,
+                anchors=anchors,
+                domain=domain,
+                hops=hops,
+                graph_name=graph_name,
             )
             keep = set(anchors) | {row["neighbor"] for row in matched}
             neighborhood = _subgraph(graph, keep)
@@ -82,12 +102,17 @@ def hybrid_retrieve(
     if neighborhood is None:
         neighborhood = _memory_neighborhood(graph, anchors, hops=hops)
 
+    if semantic_used:
+        method = f"{method} (semantic)" if method in ("memory", "pgq") else f"{method}; semantic"
     scored = personalized_pagerank(neighborhood, seeds)
     ranked = sorted(scored.items(), key=lambda kv: (-kv[1], kv[0]))
     file_scores: dict[str, float] = {}
+    symbol_scores: dict[str, float] = {}
     for nid, score in ranked:
         file_id = _file_of(nid)
         file_scores[file_id] = file_scores.get(file_id, 0.0) + score
+        if nid.startswith("sym:"):
+            symbol_scores[nid] = round(score, 4)
 
     return {
         "results": [
@@ -97,6 +122,8 @@ def hybrid_retrieve(
         "anchors": anchors,
         "anchor_labels": [_label(nid, nodes) for nid in anchors],
         "file_scores": file_scores,
+        "symbol_scores": symbol_scores,
+        "semantic": semantic_used,
         "method": method,
     }
 
@@ -124,10 +151,7 @@ def _subgraph(graph: dict, keep: set[str]) -> dict:
     nodes = graph.get("nodes", {})
     return {
         "nodes": {nid: nodes[nid] for nid in sorted(keep) if nid in nodes},
-        "edges": [
-            e for e in graph.get("edges", [])
-            if e["src"] in keep and e["dst"] in keep
-        ],
+        "edges": [e for e in graph.get("edges", []) if e["src"] in keep and e["dst"] in keep],
     }
 
 

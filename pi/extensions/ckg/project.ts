@@ -8,20 +8,14 @@
 import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import gate from "./gate.json" with { type: "json" };
 
-const CODING_KEYWORDS = [
-  "implement", "add ", "fix", "change", "refactor", "build", "create",
-  "modify", "update", "feature", "bug", "edit", "write", "debug", "deploy",
-  "function", "class", "module", "import", "api", "endpoint",
-  "test", "migrate", "upgrade", "rewrite", "optimize", "integrate",
-];
-
-const CODING_PATTERNS = [
-  /\b(implement|add|fix|change|refactor|build|create|modify|update|debug)\b.*\b(feature|bug|function|class|module|file|code|endpoint|api|test|support)\b/i,
-  /\b(write|edit)\b/i,
-];
+// Shared with the Claude Code hook (hooks/before_prompt.py reads the same file).
+const CODING_KEYWORDS: readonly string[] = gate.codingKeywords;
+const CODING_PATTERNS: readonly RegExp[] = gate.codingPatterns.map((p) => new RegExp(p, "i"));
 
 export function isCodingPrompt(prompt: string): boolean {
+  if (CODING_KEYWORDS.length === 0 && CODING_PATTERNS.length === 0) return true;
   const lower = prompt.toLowerCase();
   const keywordHits = CODING_KEYWORDS.filter((k) => lower.includes(k)).length;
   if (keywordHits >= 2) return true;
@@ -33,7 +27,7 @@ export interface DetectedProject {
   marker: string;
 }
 
-const MARKERS = [".git", "pyproject.toml", "package.json"];
+const MARKERS: readonly string[] = gate.markers;
 
 /**
  * Walk upward from cwd looking for a project root marker. The home directory

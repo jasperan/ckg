@@ -89,6 +89,9 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Unit tests
+        run: npm test
+
       - name: Package contents
         run: |
           npm pack --dry-run --json > /tmp/pack.json
@@ -102,7 +105,7 @@ jobs:
           }
           missing = required - files
           leaked = {f for f in files if f.startswith(("tests/", "node_modules/", ".venv/", "benchmarks/"))
-                    or "__pycache__" in f}
+                    or "__pycache__" in f or f.endswith(".test.ts")}
           assert not missing, f"missing from the package: {sorted(missing)}"
           assert not leaked, f"must not be packaged: {sorted(leaked)[:10]}"
           EOF

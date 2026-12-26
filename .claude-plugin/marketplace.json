@@ -5,8 +5,8 @@
     "url": "https://github.com/jasperan"
   },
   "metadata": {
-    "description": "Code Knowledge Graph (CKG) — structure-aware retrieval for coding agents. Parses Python codebases into typed graphs (import/call/co-edit edges), optionally stores them in Oracle AI Database PGQ, and injects a dependency-aware structure map on coding prompts so Claude Code finds the right files faster.",
-    "version": "0.2.0"
+    "description": "Code Knowledge Graph (CKG) — structure-aware retrieval for coding agents. Parses Python, TypeScript and JavaScript codebases into typed graphs (import/call/co-edit edges), optionally stores them in Oracle AI Database PGQ, and injects a dependency-aware structure map on coding prompts so Claude Code finds the right files faster.",
+    "version": "0.3.0"
   },
   "plugins": [
     {

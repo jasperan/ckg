@@ -18,6 +18,9 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "oracledb>=3.4",
+    "tree-sitter>=0.27.0",
+    "tree-sitter-javascript>=0.25.0",
+    "tree-sitter-typescript>=0.23.2",
 ]
 
 [project.scripts]
@@ -63,5 +66,5 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["oracledb.*"]
+module = ["oracledb.*", "fastembed.*", "sentence_transformers.*"]
 ignore_missing_imports = true

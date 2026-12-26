@@ -2,7 +2,7 @@
 name: ckg
 description: >
   Code Knowledge Graph (CKG) — dependency-aware context for coding tasks in
-  Python projects. Use at the start of a task that edits, creates or debugs
+  Python, TypeScript and JavaScript projects. Use at the start of a task that edits, creates or debugs
   source files: it names the files a change is likely to touch (anchors plus
   their import / call / co-edit neighbours).
 ---
@@ -34,7 +34,8 @@ output means the summary names nothing in the code — retry with identifiers
 from the task (function, class or file names).
 
 The map shows:
-- **Anchor files** — lexically relevant to the task
+- **Anchor files** — lexically relevant to the task, each with its top symbols
+  (line numbers and signatures)
 - **Dependency reach** — connected via imports, calls, co-edits, most relevant
   first, each with how it relates to the anchors
 

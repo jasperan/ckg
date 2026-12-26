@@ -2,7 +2,7 @@
 name: ckg-pi
 description: >
   Code Knowledge Graph (CKG) for pi — dependency-aware context for coding
-  tasks in Python projects. The extension injects a structure map on coding
+  tasks in Python, TypeScript and JavaScript projects. The extension injects a structure map on coding
   prompts; use the ckg_* tools when no map is present or you need a ranked
   list of related files.
 ---
@@ -37,7 +37,8 @@ and one-time toasts. Use the tools below when you need more detail or a rebuild.
 2. **If no map is present** (e.g. fresh project): call `ckg_status` once.
    - Graph cached → `ckg_inject "<1-sentence task summary>"` and read the map.
    - Not cached → `ckg_inject` builds it first (then `ckg_load` if Oracle is configured).
-3. **Use the map**: start from anchor files, follow dependency reach
+3. **Use the map**: start from anchor files and their listed symbols (line
+   numbers + signatures), then follow dependency reach
    (imports/calls/co-edits). The map is a starting point, not a constraint.
 
 ## Oracle PGQ

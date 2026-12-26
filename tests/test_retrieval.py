@@ -11,6 +11,7 @@ import pytest
 from ckg.retrieval.hybrid import _label, _memory_neighborhood, hybrid_retrieve
 from ckg.retrieval.lexical import build_index, seed_from_query, stem, tokenize
 from ckg.retrieval.pagerank import EDGE_WEIGHTS, personalized_pagerank
+from ckg.retrieval.semantic import build_semantic_index, semantic_seeds
 
 MINI_GRAPH = {
     "nodes": {
@@ -28,9 +29,16 @@ MINI_GRAPH = {
 }
 
 CODE_GRAPH = {
-    "nodes": {k: {"id": k, "text": ""} for k in (
-        "file:a.py", "file:b.py", "file:z.py", "sym:a.py::caller", "sym:b.py::callee",
-    )},
+    "nodes": {
+        k: {"id": k, "text": ""}
+        for k in (
+            "file:a.py",
+            "file:b.py",
+            "file:z.py",
+            "sym:a.py::caller",
+            "sym:b.py::callee",
+        )
+    },
     "edges": [
         {"src": "file:a.py", "dst": "sym:a.py::caller", "kind": "contains"},
         {"src": "file:b.py", "dst": "sym:b.py::callee", "kind": "contains"},
@@ -77,8 +85,14 @@ class TestPersonalizedPageRank:
         edges = []
         for _ in range(90):
             s, d = rng.choice(36, size=2, replace=False)  # n36..n39 stay isolated
-            edges.append({"src": ids[s], "dst": ids[d], "kind": kinds[int(rng.integers(4))],
-                          "weight": int(rng.integers(1, 6))})
+            edges.append(
+                {
+                    "src": ids[s],
+                    "dst": ids[d],
+                    "kind": kinds[int(rng.integers(4))],
+                    "weight": int(rng.integers(1, 6)),
+                }
+            )
         graph = {"nodes": {i: {} for i in ids}, "edges": edges}
         seeds = {"n0": 2.0, "n5": 1.0, "n38": 1.0}  # includes an isolated seed
         got = personalized_pagerank(graph, seeds, iters=200)
@@ -143,10 +157,17 @@ class TestTokenize:
         assert tokenize("HTTPServer.handle_request") == {"http", "serv", "handl", "request"}
         assert tokenize("utils/rate_limiter.py") == tokenize("util RateLimiter")
 
-    @pytest.mark.parametrize("a,b", [
-        ("connections", "connect"), ("connecting", "connection"), ("queries", "query"),
-        ("validated", "validates"), ("limiter", "limiting"), ("classes", "class"),
-    ])
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            ("connections", "connect"),
+            ("connecting", "connection"),
+            ("queries", "query"),
+            ("validated", "validates"),
+            ("limiter", "limiting"),
+            ("classes", "class"),
+        ],
+    )
     def test_inflections_share_a_stem(self, a, b):
         assert stem(a) == stem(b)
 
@@ -170,10 +191,12 @@ class TestSeedFromQuery:
         assert next(iter(seeds)) == "B"
 
     def test_spaced_query_finds_camel_case_symbol(self):
-        nodes = _nodes(**{
-            "sym:db.py::DatabaseConnection": "class DatabaseConnection",
-            "sym:log.py::setup_logging": "def setup_logging()",
-        })
+        nodes = _nodes(
+            **{
+                "sym:db.py::DatabaseConnection": "class DatabaseConnection",
+                "sym:log.py::setup_logging": "def setup_logging()",
+            }
+        )
         assert list(seed_from_query("database connection", nodes)) == ["sym:db.py::DatabaseConnection"]
 
     def test_inflected_query_finds_the_symbol(self):
@@ -181,11 +204,13 @@ class TestSeedFromQuery:
         assert list(seed_from_query("rate limiting", nodes)) == ["file:rate_limiter.py"]
 
     def test_name_match_outranks_text_match(self):
-        nodes = _nodes(**{
-            "sym:a.py::helper": "def helper(). Used by the scheduler.",
-            "sym:b.py::Scheduler": "class Scheduler",
-            "sym:c.py::other": "def other()",
-        })
+        nodes = _nodes(
+            **{
+                "sym:a.py::helper": "def helper(). Used by the scheduler.",
+                "sym:b.py::Scheduler": "class Scheduler",
+                "sym:c.py::other": "def other()",
+            }
+        )
         assert next(iter(seed_from_query("scheduler", nodes))) == "sym:b.py::Scheduler"
 
     def test_token_in_every_node_names_nothing(self):
@@ -202,10 +227,12 @@ class TestSeedFromQuery:
         assert next(iter(seeds)) == "file:billing.py"
 
     def test_weak_tail_is_cut(self):
-        nodes = _nodes(**{
-            "sym:auth.py::login_user": "def login_user()",
-            "sym:misc.py::helper": "def helper(). Mentions user once.",
-        })
+        nodes = _nodes(
+            **{
+                "sym:auth.py::login_user": "def login_user()",
+                "sym:misc.py::helper": "def helper(). Mentions user once.",
+            }
+        )
         nodes.update(_nodes(**{f"sym:m{i}.py::user_thing{i}": "" for i in range(6)}))
         seeds = seed_from_query("login", nodes)
         assert list(seeds) == ["sym:auth.py::login_user"]
@@ -227,16 +254,19 @@ class TestSeedFromQuery:
         assert len(seed_from_query("order", nodes, k=2)) == 2
 
     def test_ties_are_broken_by_node_id(self):
-        nodes = _nodes(**{f"file:order_{c}.py": "" for c in "dbca"}, **{f"file:z{i}.py": "" for i in range(8)})
+        nodes = _nodes(
+            **{f"file:order_{c}.py": "" for c in "dbca"}, **{f"file:z{i}.py": "" for i in range(8)}
+        )
         assert list(seed_from_query("order", nodes, k=3)) == [
-            "file:order_a.py", "file:order_b.py", "file:order_c.py",
+            "file:order_a.py",
+            "file:order_b.py",
+            "file:order_c.py",
         ]
 
     def test_prebuilt_index_gives_the_same_answer(self, sample_graph):
         nodes = sample_graph["nodes"]
         for query in ("validate email", "database connection", "order capacity"):
-            assert seed_from_query(query, nodes, index=sample_graph["lex"]) == \
-                seed_from_query(query, nodes)
+            assert seed_from_query(query, nodes, index=sample_graph["lex"]) == seed_from_query(query, nodes)
 
     def test_index_for_another_graph_is_ignored(self):
         stale = build_index({"x": {"text": "email"}})
@@ -294,11 +324,98 @@ class TestHybridRetrieve:
         outputs = set()
         for seed in ("0", "1", "42"):
             proc = subprocess.run(
-                [sys.executable, "-c", script], capture_output=True, text=True, check=True,
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                check=True,
                 env={**os.environ, "PYTHONHASHSEED": seed},
             )
             outputs.add(proc.stdout)
         assert outputs == {'["hub", "L0", "L1", "L10", "L11", "L2"]\n'}
+
+
+SEMANTIC_GRAPH = {
+    "nodes": {
+        "file:gate.py": {"id": "file:gate.py", "text": "Rate limiting middleware for HTTP requests"},
+        "file:db.py": {"id": "file:db.py", "text": "Database connection pool"},
+        "file:log.py": {"id": "file:log.py", "text": "Logging setup"},
+    },
+    "edges": [
+        {"src": "file:gate.py", "dst": "file:db.py", "kind": "import"},
+        {"src": "file:gate.py", "dst": "file:log.py", "kind": "import"},
+    ],
+}
+
+
+def _fake_embed(texts: list[str]) -> np.ndarray:
+    """Deterministic concept vectors: rate-limiting, database, logging."""
+    concepts = (
+        ("rate", "limit", "throttle", "traffic", "request"),
+        ("database", "connection", "pool", "sql"),
+        ("log", "logging"),
+    )
+    out = []
+    for text in texts:
+        lower = text.lower()
+        out.append([1.0 if any(word in lower for word in words) else 0.0 for words in concepts])
+    return np.asarray(out, dtype=np.float32)
+
+
+class TestSemanticFallback:
+    @pytest.fixture
+    def fake_backend(self, monkeypatch):
+        import ckg.retrieval.semantic as semantic_module
+
+        monkeypatch.setattr(semantic_module, "_backend", lambda: ("fake", _fake_embed))
+
+    def _graph(self) -> dict:
+        graph = {
+            "nodes": {nid: dict(node) for nid, node in SEMANTIC_GRAPH["nodes"].items()},
+            "edges": list(SEMANTIC_GRAPH["edges"]),
+        }
+        graph["sem"] = build_semantic_index(graph["nodes"], embed_fn=_fake_embed, model="fake")
+        return graph
+
+    def test_index_round_trips_through_the_graph_file(self):
+        graph = self._graph()
+        index = json.loads(json.dumps(graph["sem"]))
+        seeds = semantic_seeds(
+            "throttle traffic",
+            graph["nodes"],
+            index,
+            embed_fn=_fake_embed,
+            model="fake",
+        )
+        assert list(seeds) == ["file:gate.py"]
+
+    def test_fallback_runs_when_lexical_finds_nothing(self, fake_backend):
+        result = hybrid_retrieve("throttle traffic", self._graph())
+        assert result["semantic"] is True
+        assert result["anchors"] == ["file:gate.py"]
+        assert "semantic" in result["method"]
+        assert result["results"][0]["node_id"] == "file:gate.py"
+
+    def test_fallback_can_be_disabled(self):
+        result = hybrid_retrieve("throttle traffic", self._graph(), semantic=False)
+        assert result["results"] == [] and result["semantic"] is False
+        assert result["method"] == "memory (no lexical match)"
+
+    def test_lexical_anchor_wins_over_semantic(self):
+        result = hybrid_retrieve("database connection", self._graph())
+        assert result["semantic"] is False
+        assert result["anchors"][0] == "file:db.py"
+
+    def test_index_for_another_graph_is_ignored(self):
+        graph = {"nodes": MINI_GRAPH["nodes"], "edges": MINI_GRAPH["edges"], "sem": self._graph()["sem"]}
+        result = hybrid_retrieve("throttle traffic", graph)
+        assert result["results"] == [] and result["semantic"] is False
+
+    def test_no_backend_means_no_index(self):
+        assert build_semantic_index(SEMANTIC_GRAPH["nodes"]) is None
+
+    def test_symbol_scores_are_reported(self, sample_graph):
+        result = hybrid_retrieve("sanitize input", sample_graph, top_k=50)
+        assert result["symbol_scores"]["sym:utils/helpers.py::sanitize_input"] > 0
 
 
 class TestMemoryNeighborhood:
@@ -333,8 +450,9 @@ class TestPgqPath:
             return [{"neighbor": "A", "hops": 1}, {"neighbor": "gone", "hops": 1}]
 
         monkeypatch.setattr("ckg.storage.oracle_pgq.match_neighborhood_bulk", fake)
-        result = hybrid_retrieve("email validation", MINI_GRAPH, mem=object(), domain="d",
-                                 graph_name="g", k_anchor=1)
+        result = hybrid_retrieve(
+            "email validation", MINI_GRAPH, mem=object(), domain="d", graph_name="g", k_anchor=1
+        )
         assert calls == [(("B",), "d", 2, "g")]  # one database call for all anchors
         assert result["method"] == "pgq"
         assert {r["node_id"] for r in result["results"]} == {"A", "B"}
@@ -355,6 +473,5 @@ class TestPgqPath:
         monkeypatch.setattr("ckg.storage.oracle_pgq.match_neighborhood_bulk", boom)
         method = hybrid_retrieve("email validation", MINI_GRAPH, mem=object(), domain="d")["method"]
         assert method == (
-            "memory (pgq unavailable: table or view does not exist; "
-            "run 'ckg load' to store the graph)"
+            "memory (pgq unavailable: table or view does not exist; run 'ckg load' to store the graph)"
         )

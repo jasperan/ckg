@@ -16,6 +16,8 @@ export interface CkgSettings {
   autoBuild: boolean;
   /** Skip injection when the prompt does not look like a coding task. */
   keywordGate: boolean;
+  /** Build/use the optional embedding index when lexical anchors find nothing. */
+  semantic: boolean;
   /** Max milliseconds to wait for `ckg inject` before skipping. */
   injectTimeoutMs: number;
 }
@@ -24,6 +26,7 @@ const DEFAULTS: CkgSettings = {
   inject: true,
   autoBuild: true,
   keywordGate: true,
+  semantic: false,
   injectTimeoutMs: 6_000,
 };
 
@@ -55,7 +58,7 @@ function asBoolean(value: unknown): boolean | undefined {
 }
 
 function apply(settings: CkgSettings, raw: Record<string, unknown>): void {
-  for (const key of ["inject", "autoBuild", "keywordGate"] as const) {
+  for (const key of ["inject", "autoBuild", "keywordGate", "semantic"] as const) {
     const value = asBoolean(raw[key]);
     if (value !== undefined) settings[key] = value;
   }
@@ -69,7 +72,11 @@ export function loadSettings(projectRoot?: string): CkgSettings {
   const settings: CkgSettings = { ...DEFAULTS };
   apply(settings, readJson(GLOBAL_SETTINGS_FILE));
   if (projectRoot) apply(settings, readJson(join(projectRoot, ".ckg", "pi.json")));
-  apply(settings, { inject: process.env.CKG_INJECT, autoBuild: process.env.CKG_AUTOBUILD });
+  apply(settings, {
+    inject: process.env.CKG_INJECT,
+    autoBuild: process.env.CKG_AUTOBUILD,
+    semantic: process.env.CKG_SEMANTIC,
+  });
   return settings;
 }
 

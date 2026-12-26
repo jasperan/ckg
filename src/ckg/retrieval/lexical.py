@@ -26,28 +26,94 @@ _RELATIVE_FLOOR = 0.35
 _COMMON_SHARE = 0.4
 _COMMON_MIN_NODES = 20
 
-_STOPWORDS = frozenset({
-    # English glue
-    "a", "an", "the", "of", "to", "in", "on", "at", "for", "and", "or", "is",
-    "it", "be", "as", "by", "with", "from", "that", "this", "if", "are", "was",
-    "not", "when", "should", "does", "do", "can", "into", "via", "so", "we",
-    # Words every Python node carries
-    "py", "python", "module", "def", "class", "async", "self", "cls", "none",
-    "init", "return",
-})
+_STOPWORDS = frozenset(
+    {
+        # English glue
+        "a",
+        "an",
+        "the",
+        "of",
+        "to",
+        "in",
+        "on",
+        "at",
+        "for",
+        "and",
+        "or",
+        "is",
+        "it",
+        "be",
+        "as",
+        "by",
+        "with",
+        "from",
+        "that",
+        "this",
+        "if",
+        "are",
+        "was",
+        "not",
+        "when",
+        "should",
+        "does",
+        "do",
+        "can",
+        "into",
+        "via",
+        "so",
+        "we",
+        # Words every Python node carries
+        "py",
+        "python",
+        "module",
+        "def",
+        "class",
+        "async",
+        "self",
+        "cls",
+        "none",
+        "init",
+        "return",
+    }
+)
 # Task verbs in a prompt ("fix the …", "add support for …") describe the work,
 # not the code, yet match every ``add_*``/``fix_*`` symbol.
-_QUERY_STOPWORDS = frozenset({
-    "fix", "add", "implement", "change", "make", "bug", "issue", "feature",
-    "refactor", "support", "new", "use", "update", "improve", "please", "need",
-})
+_QUERY_STOPWORDS = frozenset(
+    {
+        "fix",
+        "add",
+        "implement",
+        "change",
+        "make",
+        "bug",
+        "issue",
+        "feature",
+        "refactor",
+        "support",
+        "new",
+        "use",
+        "update",
+        "improve",
+        "please",
+        "need",
+    }
+)
 
 _CAMEL_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 _WORD_RE = re.compile(r"[^\W_]+")
 _SUFFIXES = (
-    ("ies", "y"), ("sses", "ss"), ("ations", "at"), ("ation", "at"),
-    ("ions", ""), ("ion", ""), ("ing", ""), ("ers", ""), ("er", ""),
-    ("ed", ""), ("es", ""), ("s", ""),
+    ("ies", "y"),
+    ("sses", "ss"),
+    ("ations", "at"),
+    ("ation", "at"),
+    ("ions", ""),
+    ("ion", ""),
+    ("ing", ""),
+    ("ers", ""),
+    ("er", ""),
+    ("ed", ""),
+    ("es", ""),
+    ("s", ""),
 )
 
 
@@ -74,10 +140,7 @@ def stem(token: str) -> str:
 def tokenize(text: str) -> set[str]:
     """Stemmed word tokens of ``text``, without stopwords."""
     if not text.isascii():
-        text = "".join(
-            ch for ch in unicodedata.normalize("NFKD", text)
-            if not unicodedata.combining(ch)
-        )
+        text = "".join(ch for ch in unicodedata.normalize("NFKD", text) if not unicodedata.combining(ch))
     out: set[str] = set()
     for word in _WORD_RE.findall(_CAMEL_RE.sub(" ", text)):
         token = word.lower()
@@ -86,11 +149,18 @@ def tokenize(text: str) -> set[str]:
     return out
 
 
+_SOURCE_SUFFIXES = (".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+
+
 def name_of(node_id: str) -> str:
     """The part of a node id that names it: a file's path, a symbol's qualname."""
     if node_id.startswith("sym:"):
         return node_id.split("::", 1)[-1]
-    return node_id.removeprefix("file:").removesuffix(".py")
+    rel = node_id.removeprefix("file:")
+    for suffix in _SOURCE_SUFFIXES:
+        if rel.endswith(suffix):
+            return rel[: -len(suffix)]
+    return rel
 
 
 def build_index(nodes: dict[str, dict]) -> dict:

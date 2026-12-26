@@ -30,23 +30,50 @@ from __future__ import annotations
 
 import ast
 import os
+import posixpath
 import re
 import subprocess
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import cache
 from importlib.util import decode_source
 from pathlib import Path, PurePosixPath
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+CACHE_VERSION = 1
 
-_SKIP_DIRS = frozenset({
-    "__pycache__", ".git", ".hg", ".svn", ".venv", "venv", ".tox", ".nox",
-    "node_modules", "site-packages", ".ckg", ".eggs", ".mypy_cache",
-    ".pytest_cache", ".ruff_cache",
-})
+_SKIP_DIRS = frozenset(
+    {
+        "__pycache__",
+        ".git",
+        ".hg",
+        ".svn",
+        ".venv",
+        "venv",
+        ".tox",
+        ".nox",
+        "node_modules",
+        "site-packages",
+        ".ckg",
+        ".eggs",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+    }
+)
 # Build output of setuptools/poetry: only at the top of the tree, where a real
 # package of that name is not expected.
 _SKIP_TOP_DIRS = frozenset({"build", "dist"})
+_PY_EXTS = (".py",)
+_TS_EXTS = (".ts", ".tsx")
+_JS_EXTS = (".js", ".jsx", ".mjs", ".cjs")
+_SOURCE_EXTS = _PY_EXTS + _TS_EXTS + _JS_EXTS
+_LANGUAGE_BY_EXT = (
+    {ext: "python" for ext in _PY_EXTS}
+    | {ext: "typescript" for ext in _TS_EXTS}
+    | {ext: "javascript" for ext in _JS_EXTS}
+)
+_LANGUAGE_LABEL = {"python": "Python", "typescript": "TypeScript", "javascript": "JavaScript"}
 _MAX_FILE_BYTES = 1_000_000
 _TEXT_MAX = 200
 
@@ -68,18 +95,39 @@ _FUNC_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 # File discovery
 # --------------------------------------------------------------------------- #
 
+
 def _skipped(parts: tuple[str, ...]) -> bool:
     dirs = parts[:-1]
     return bool(_SKIP_DIRS.intersection(dirs)) or bool(dirs and dirs[0] in _SKIP_TOP_DIRS)
 
 
-def _git_py_files(tree: Path) -> list[str] | None:
-    """Tracked and untracked-but-not-ignored ``.py`` paths, or None outside git."""
+def _language(rel: str) -> str:
+    """Language of a source path (``python``, ``typescript``, ``javascript``)."""
+    return _LANGUAGE_BY_EXT.get(PurePosixPath(rel).suffix.lower(), "python")
+
+
+def _is_source_path(rel: str) -> bool:
+    return PurePosixPath(rel).suffix.lower() in _SOURCE_EXTS
+
+
+def _git_source_files(tree: Path) -> list[str] | None:
+    """Tracked and untracked-but-not-ignored source paths, or None outside git."""
     try:
         result = subprocess.run(
-            ["git", "-C", str(tree), "ls-files", "-z", "--cached", "--others",
-             "--exclude-standard", "--", "*.py"],
-            capture_output=True, timeout=60,
+            [
+                "git",
+                "-C",
+                str(tree),
+                "ls-files",
+                "-z",
+                "--cached",
+                "--others",
+                "--exclude-standard",
+                "--",
+                *(f"*{ext}" for ext in _SOURCE_EXTS),
+            ],
+            capture_output=True,
+            timeout=60,
         )
     except (subprocess.TimeoutExpired, OSError):
         return None
@@ -88,24 +136,25 @@ def _git_py_files(tree: Path) -> list[str] | None:
     return [os.fsdecode(p) for p in result.stdout.split(b"\0") if p]
 
 
-def _walk_py_files(tree: Path) -> list[str]:
+def _walk_source_files(tree: Path) -> list[str]:
     out: list[str] = []
     for dirpath, dirnames, filenames in os.walk(tree):
         at_top = Path(dirpath) == tree
         dirnames[:] = [
-            d for d in dirnames
+            d
+            for d in dirnames
             if d not in _SKIP_DIRS
             and not (at_top and d in _SKIP_TOP_DIRS)
             and not os.path.exists(os.path.join(dirpath, d, "pyvenv.cfg"))
         ]
         for name in filenames:
-            if name.endswith(".py"):
+            if PurePosixPath(name).suffix.lower() in _SOURCE_EXTS:
                 out.append(Path(dirpath, name).relative_to(tree).as_posix())
     return out
 
 
-def _iter_py_files(tree: Path) -> list[Path]:
-    """Python source files of the project, sorted.
+def _iter_source_files(tree: Path) -> list[Path]:
+    """Source files of the project (Python, TypeScript, JavaScript), sorted.
 
     Inside a git work tree the file list comes from git, so ``.gitignore`` is
     honoured; elsewhere the tree is walked. Either way caches, virtualenvs and
@@ -113,7 +162,7 @@ def _iter_py_files(tree: Path) -> list[Path]:
     a tree that lives under e.g. ``~/venv/`` is still parsed), and symlinks
     pointing outside the tree are not followed.
     """
-    rels = _git_py_files(tree) or _walk_py_files(tree)
+    rels = _git_source_files(tree) or _walk_source_files(tree)
     root = tree.resolve()
     out: list[Path] = []
     for rel in sorted(set(rels)):
@@ -148,11 +197,15 @@ def read_module(path: Path) -> ast.Module | None:
 # Per-file facts (collected in one pass; the AST is not kept)
 # --------------------------------------------------------------------------- #
 
+
 @dataclass(slots=True)
 class _Sym:
     qual: str
     is_class: bool
     text: str
+    line: int = 0
+    signature: str = ""
+    doc: str = ""
     owner: str | None = None  # class qualname, for methods
     # ("n", name) | ("a", receiver-chain-or-None, attr) | ("s", attr) for super()
     calls: set[tuple] = field(default_factory=set)
@@ -165,6 +218,7 @@ class _Sym:
 class _File:
     rel: str
     text: str
+    default: str | None = None  # TS/JS default export qualname
     syms: dict[str, _Sym] = field(default_factory=dict)
     modules: dict[str, str] = field(default_factory=dict)  # local (dotted) name → file
     names: dict[str, tuple[str, str]] = field(default_factory=dict)  # name → (file, export)
@@ -236,8 +290,7 @@ def _call_ref(func: ast.AST) -> tuple | None:
         return ("n", func.id)
     if isinstance(func, ast.Attribute):
         recv = func.value
-        if (isinstance(recv, ast.Call) and isinstance(recv.func, ast.Name)
-                and recv.func.id == "super"):
+        if isinstance(recv, ast.Call) and isinstance(recv.func, ast.Name) and recv.func.id == "super":
             return ("s", func.attr)
         return ("a", _dotted(recv), func.attr)
     return None
@@ -305,14 +358,19 @@ def _collect_assignment(
                 sym.attr_types.setdefault(target.id, ref)
             else:
                 sym.local_types[target.id] = ref
-        elif (self_attrs is not None and isinstance(target, ast.Attribute)
-              and isinstance(target.value, ast.Name) and target.value.id == "self"):
+        elif (
+            self_attrs is not None
+            and isinstance(target, ast.Attribute)
+            and isinstance(target.value, ast.Name)
+            and target.value.id == "self"
+        ):
             self_attrs.setdefault(target.attr, ref)
 
 
 # --------------------------------------------------------------------------- #
 # Module resolution
 # --------------------------------------------------------------------------- #
+
 
 class _ModuleIndex:
     """Maps import statements to files of the tree.
@@ -337,8 +395,7 @@ class _ModuleIndex:
             for i in range(1, len(parts)):
                 suffixes.setdefault(parts[i:], []).append(rel)
         self.unique_suffix = {
-            parts: found[0] for parts, found in suffixes.items()
-            if len(found) == 1 and len(parts) >= 2
+            parts: found[0] for parts, found in suffixes.items() if len(found) == 1 and len(parts) >= 2
         }
         roots = {(), ("src",)}
         roots.update(p[:-1] for p in package_dirs if p and p[:-1] not in package_dirs)
@@ -435,6 +492,7 @@ def _collect_imports(mod: ast.Module, info: _File, index: _ModuleIndex) -> None:
 # Call resolution
 # --------------------------------------------------------------------------- #
 
+
 class _Resolver:
     def __init__(self, files: dict[str, _File]) -> None:
         self.files = files
@@ -458,6 +516,8 @@ class _Resolver:
         if info is not None and depth <= 5:
             if name in info.syms:
                 found = f"sym:{rel}::{name}"
+            elif name == "default" and info.default:
+                found = f"sym:{rel}::{info.default}"
             elif name in info.names:
                 src, exported = info.names[name]
                 found = self.export(src, exported, depth + 1)
@@ -574,7 +634,9 @@ class _Resolver:
         if target is not None:
             return target
         known = (
-            head in info.external or head in info.modules or head in sym.local_types
+            head in info.external
+            or head in info.modules
+            or head in sym.local_types
             or self.export(info.rel, head) is not None
         )
         return None if known else self._unique_reachable_method(info, attr)
@@ -584,12 +646,14 @@ class _Resolver:
 # Git co-edit history
 # --------------------------------------------------------------------------- #
 
+
 def _detect_co_edits(
     tree: Path,
     max_commits: int = 500,
     *,
     known_files: set[str] | None = None,
     max_files_per_commit: int = 10,
+    since: str | None = None,
 ) -> dict[tuple[str, str], int]:
     """File pairs changed in the same commit → number of such commits.
 
@@ -599,13 +663,30 @@ def _detect_co_edits(
     (bulk renames, formatting sweeps) and the root commit (the initial import)
     say nothing about which files belong together and would add O(n^2) pairs,
     so both are skipped. When ``known_files`` is given, only those paths count.
+    With ``since``, only commits after that revision are scanned (incremental
+    refresh of a cached co-edit table).
     """
+    if since is not None and not re.fullmatch(r"[0-9a-fA-F]{4,64}", since):
+        return {}
+    rev_args = [f"{since}..HEAD"] if since else []
     try:
         result = subprocess.run(
-            ["git", "-C", str(tree), "-c", "core.quotePath=false", "log",
-             f"--max-count={max_commits}", "--no-merges", "--relative",
-             "--name-only", "--pretty=format:%x00%P", "--", "*.py"],
-            capture_output=True, timeout=120,
+            [
+                "git",
+                "-C",
+                str(tree),
+                "-c",
+                "core.quotePath=false",
+                "log",
+                f"--max-count={max_commits}",
+                "--no-merges",
+                "--relative",
+                "--name-only",
+                "--pretty=format:%x00%P",
+                *rev_args,
+            ],
+            capture_output=True,
+            timeout=120,
         )
     except (subprocess.TimeoutExpired, OSError):
         return {}
@@ -624,14 +705,14 @@ def _detect_co_edits(
             if known_files is not None:
                 if line not in known_files:
                     continue
-            elif not (tree / line).exists():
+            elif not _is_source_path(line) or not (tree / line).exists():
                 continue
             paths.add(line)
         if not 2 <= len(paths) <= max_files_per_commit:
             continue
         ordered = sorted(paths)
         for i, a in enumerate(ordered):
-            for b in ordered[i + 1:]:
+            for b in ordered[i + 1 :]:
                 co_edits[(a, b)] += 1
     return dict(co_edits)
 
@@ -639,6 +720,7 @@ def _detect_co_edits(
 # --------------------------------------------------------------------------- #
 # Entry point
 # --------------------------------------------------------------------------- #
+
 
 def _scan_file(path: Path, rel: str, index: _ModuleIndex) -> _File:
     mod = read_module(path)
@@ -649,62 +731,617 @@ def _scan_file(path: Path, rel: str, index: _ModuleIndex) -> _File:
 
     for node in mod.body:
         if isinstance(node, _FUNC_TYPES):
-            sym = _Sym(qual=node.name, is_class=False, text=_symbol_text(node))
+            sym = _Sym(
+                qual=node.name,
+                is_class=False,
+                text=_symbol_text(node),
+                line=node.lineno,
+                signature=_signature(node),
+                doc=_first_doc_line(node),
+            )
             _collect_body(node, sym, None)
             info.syms[sym.qual] = sym
         elif isinstance(node, ast.ClassDef):
-            cls = _Sym(qual=node.name, is_class=True, text=_symbol_text(node))
+            cls = _Sym(
+                qual=node.name,
+                is_class=True,
+                text=_symbol_text(node),
+                line=node.lineno,
+                signature=_signature(node),
+                doc=_first_doc_line(node),
+            )
             cls.bases = [b for b in map(_dotted, node.bases) if b]
             _collect_body(node, cls, None)
             info.syms[cls.qual] = cls
             for sub in node.body:
                 if isinstance(sub, _FUNC_TYPES):
                     method = _Sym(
-                        qual=f"{node.name}.{sub.name}", is_class=False,
-                        text=_symbol_text(sub), owner=node.name,
+                        qual=f"{node.name}.{sub.name}",
+                        is_class=False,
+                        text=_symbol_text(sub),
+                        line=sub.lineno,
+                        signature=_signature(sub),
+                        doc=_first_doc_line(sub),
+                        owner=node.name,
                     )
                     _collect_body(sub, method, cls.attr_types)
                     info.syms[method.qual] = method
     return info
 
 
-def parse_tree(tree: Path, *, pkg_root: str) -> dict:
-    """Parse a Python source tree into a code graph.
+# --------------------------------------------------------------------------- #
+# TypeScript / JavaScript (tree-sitter)
+# --------------------------------------------------------------------------- #
 
-    Args:
-        tree: Root of the project or package to parse.
-        pkg_root: Import name of ``tree`` when it is itself a package
-            (``import pkg_root.mod`` then resolves to ``tree/mod.py``).
+_TS_CLASS_TYPES = frozenset({"class_declaration", "abstract_class_declaration", "class"})
+_TS_TYPE_DECL_TYPES = frozenset({"interface_declaration", "type_alias_declaration"})
+_TS_METHOD_TYPES = frozenset({"method_definition", "method_signature"})
+_TS_FUNCTION_VALUES = frozenset({"arrow_function", "function_expression", "function"})
 
-    Returns:
-        dict with keys:
-          - nodes: {node_id: {id, kind, text}}
-          - edges: list of {src, dst, kind[, weight]}
-          - meta: {schema, n_files, n_nodes, n_edges, pkg_root}
 
-    Raises:
-        FileNotFoundError: if tree is not a directory.
+@cache
+def _ts_language(kind: str):
+    from tree_sitter import Language
+
+    if kind == "typescript":
+        import tree_sitter_typescript as ts_grammar
+
+        return Language(ts_grammar.language_typescript())
+    if kind == "tsx":
+        import tree_sitter_typescript as ts_grammar
+
+        return Language(ts_grammar.language_tsx())
+    import tree_sitter_javascript as js_grammar
+
+    return Language(js_grammar.language())
+
+
+@cache
+def _ts_parser(kind: str):
+    from tree_sitter import Parser
+
+    return Parser(_ts_language(kind))
+
+
+def _ts_kind(rel: str) -> str:
+    suffix = PurePosixPath(rel).suffix.lower()
+    if suffix == ".tsx":
+        return "tsx"
+    if suffix == ".ts":
+        return "typescript"
+    return "javascript"
+
+
+def _slice(src: bytes, start: int, end: int) -> str:
+    return src[start:end].decode("utf-8", "replace")
+
+
+def _ts_text(src: bytes, node) -> str:
+    return _slice(src, node.start_byte, node.end_byte)
+
+
+def _collapse(text: str, limit: int = _TEXT_MAX) -> str:
+    return " ".join(text.split())[:limit]
+
+
+def _ts_comment(src: bytes, node) -> str:
+    text = _ts_text(src, node).strip()
+    if text.startswith("/**"):
+        text = text[3:]
+    elif text.startswith("/*"):
+        text = text[2:]
+    elif text.startswith("//"):
+        text = text[2:]
+    if text.endswith("*/"):
+        text = text[:-2]
+    for line in text.splitlines():
+        cleaned = line.strip().lstrip("*").strip()
+        if cleaned:
+            return _collapse(cleaned)
+    return ""
+
+
+def _ts_leading_comment(src: bytes, node) -> str:
+    prev = node.prev_named_sibling
+    if prev is not None and prev.type == "comment":
+        return _ts_comment(src, prev)
+    return ""
+
+
+def _ts_string(src: bytes, node) -> str:
+    if node is None:
+        return ""
+    text = _ts_text(src, node)
+    if len(text) >= 2 and text[0] in "'\"`" and text[-1] == text[0]:
+        return text[1:-1]
+    return ""
+
+
+def _ts_chain(src: bytes, node) -> str | None:
+    if node.type == "identifier":
+        return _ts_text(src, node)
+    if node.type == "this":
+        return "self"
+    if node.type == "member_expression":
+        obj = node.child_by_field_name("object")
+        prop = node.child_by_field_name("property")
+        if obj is None or prop is None:
+            return None
+        base = _ts_chain(src, obj)
+        if base is None:
+            return None
+        return f"{base}.{_ts_text(src, prop)}"
+    return None
+
+
+def _ts_call_ref(src: bytes, node) -> tuple | None:
+    if node is None:
+        return None
+    if node.type == "identifier":
+        return ("n", _ts_text(src, node))
+    if node.type == "member_expression":
+        obj = node.child_by_field_name("object")
+        prop = node.child_by_field_name("property")
+        if obj is None or prop is None:
+            return None
+        attr = _ts_text(src, prop)
+        if obj.type == "this":
+            return ("a", "self", attr)
+        if obj.type == "super":
+            return ("s", attr)
+        chain = _ts_chain(src, obj)
+        if chain is None:
+            return ("a", None, attr)
+        return ("a", chain, attr)
+    return None
+
+
+def _collect_ts_calls(src: bytes, node, sym: _Sym, *, is_class_node: bool) -> None:
+    stack = [node]
+    while stack:
+        cur = stack.pop()
+        for child in cur.named_children:
+            if is_class_node and cur is node and child.type == "class_body":
+                continue
+            if child.type == "call_expression":
+                ref = _ts_call_ref(src, child.child_by_field_name("function"))
+                if ref is not None:
+                    sym.calls.add(ref)
+            elif child.type == "new_expression":
+                ctor = child.child_by_field_name("constructor")
+                if ctor is not None and ctor.type == "identifier":
+                    sym.calls.add(("n", _ts_text(src, ctor)))
+            stack.append(child)
+
+
+def _ts_symbol(src: bytes, node, qual: str, *, is_class: bool, owner: str | None, doc: str) -> _Sym:
+    body = node.child_by_field_name("body")
+    value = node.child_by_field_name("value")
+    if body is None and value is not None and value.type in _TS_FUNCTION_VALUES:
+        body = value.child_by_field_name("body")
+    end = body.start_byte if body is not None else node.end_byte
+    signature = _collapse(_slice(src, node.start_byte, end))
+    if node.type in _TS_TYPE_DECL_TYPES:
+        cut = signature.find("{")
+        if cut > 0:
+            signature = signature[:cut].rstrip()
+    sym = _Sym(
+        qual=qual,
+        is_class=is_class,
+        text=f"{signature}. {doc}" if doc else signature,
+        line=node.start_point[0] + 1,
+        signature=signature,
+        doc=doc,
+        owner=owner,
+    )
+    _collect_ts_calls(src, node, sym, is_class_node=is_class)
+    return sym
+
+
+def _ts_resolve(rel: str, spec: str, rels: set[str]) -> str | None:
+    if not spec.startswith("."):
+        return None
+    base = PurePosixPath(rel).parent
+    candidate = posixpath.normpath(posixpath.join(base.as_posix(), spec))
+    if candidate.startswith("../") or candidate == "..":
+        return None
+    attempts: list[str] = []
+    suffix = PurePosixPath(candidate).suffix.lower()
+    if suffix in _JS_EXTS:
+        stem = candidate[: -len(suffix)]
+        attempts.extend(stem + ext for ext in (*_TS_EXTS, *_JS_EXTS))
+    attempts.append(candidate)
+    attempts.extend(candidate + ext for ext in (*_TS_EXTS, *_JS_EXTS))
+    attempts.extend(f"{candidate}/index{ext}" for ext in (*_TS_EXTS, *_JS_EXTS))
+    for attempt in attempts:
+        if attempt in rels:
+            return attempt
+    return None
+
+
+def _walk_tree(node):
+    stack = [node]
+    while stack:
+        cur = stack.pop()
+        yield cur
+        stack.extend(reversed(cur.named_children))
+
+
+def _scan_ts_imports(info: _File, root, src: bytes, rel: str, rels: set[str]) -> None:
+    def bind_external(local: str) -> None:
+        if local:
+            info.external.add(local)
+
+    for node in _walk_tree(root):
+        if node.type == "import_statement":
+            source = node.child_by_field_name("source")
+            spec = _ts_string(src, source)
+            target = _ts_resolve(rel, spec, rels) if spec else None
+            if target is not None and target != rel:
+                info.imports.add(target)
+            clause = next((c for c in node.named_children if c.type == "import_clause"), None)
+            if clause is None:
+                continue
+            for child in clause.named_children:
+                if child.type == "identifier":
+                    local = _ts_text(src, child)
+                    if target is not None:
+                        info.names[local] = (target, "default")
+                    else:
+                        bind_external(local)
+                elif child.type == "namespace_import":
+                    local_node = next((c for c in child.named_children if c.type == "identifier"), None)
+                    local = _ts_text(src, local_node) if local_node is not None else ""
+                    if target is not None and local:
+                        info.modules[local] = target
+                    else:
+                        bind_external(local)
+                elif child.type == "named_imports":
+                    for spec_node in child.named_children:
+                        if spec_node.type != "import_specifier":
+                            continue
+                        name_node = spec_node.child_by_field_name("name")
+                        alias_node = spec_node.child_by_field_name("alias")
+                        if name_node is None:
+                            continue
+                        imported = _ts_text(src, name_node)
+                        local = _ts_text(src, alias_node) if alias_node is not None else imported
+                        if target is not None:
+                            info.names[local] = (target, imported)
+                        else:
+                            bind_external(local)
+        elif node.type == "export_statement":
+            source = node.child_by_field_name("source")
+            if source is None:
+                continue
+            spec = _ts_string(src, source)
+            target = _ts_resolve(rel, spec, rels) if spec else None
+            if target is None:
+                continue
+            if target != rel:
+                info.imports.add(target)
+            clause = next((c for c in node.named_children if c.type == "export_clause"), None)
+            if clause is None:
+                info.stars.append(target)
+                continue
+            for spec_node in clause.named_children:
+                if spec_node.type != "export_specifier":
+                    continue
+                name_node = spec_node.child_by_field_name("name")
+                alias_node = spec_node.child_by_field_name("alias")
+                if name_node is None:
+                    continue
+                exported = _ts_text(src, name_node)
+                local = _ts_text(src, alias_node) if alias_node is not None else exported
+                info.names[local] = (target, exported)
+        elif node.type == "variable_declarator":
+            value = node.child_by_field_name("value")
+            if value is None or value.type != "call_expression":
+                continue
+            fn = value.child_by_field_name("function")
+            if fn is None or _ts_text(src, fn) != "require":
+                continue
+            args = value.child_by_field_name("arguments")
+            if args is None:
+                continue
+            arg = next((c for c in args.named_children if c.type == "string"), None)
+            spec = _ts_string(src, arg)
+            target = _ts_resolve(rel, spec, rels) if spec else None
+            name_node = node.child_by_field_name("name")
+            local = (
+                _ts_text(src, name_node) if name_node is not None and name_node.type == "identifier" else ""
+            )
+            if target is not None and local:
+                info.modules[local] = target
+                if target != rel:
+                    info.imports.add(target)
+
+
+def _ts_class_bases(src: bytes, node) -> list[str]:
+    heritage = next((c for c in node.named_children if c.type == "class_heritage"), None)
+    if heritage is None:
+        return []
+    match = re.search(r"\bextends\s+([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)", _ts_text(src, heritage))
+    if not match:
+        return []
+    return [".".join(part.strip() for part in match.group(1).split("."))]
+
+
+def _ts_is_default_export(src: bytes, node) -> bool:
+    return _ts_text(src, node).lstrip().startswith("export default")
+
+
+def _scan_ts_decls(info: _File, root, src: bytes, rel: str) -> None:
+    def add_function(node, doc: str, *, is_default: bool = False) -> None:
+        name_node = node.child_by_field_name("name")
+        if name_node is None:
+            return
+        name = _ts_text(src, name_node)
+        info.syms[name] = _ts_symbol(src, node, name, is_class=False, owner=None, doc=doc)
+        if is_default:
+            info.default = name
+
+    def add_class(node, doc: str, *, is_default: bool = False) -> None:
+        name_node = node.child_by_field_name("name")
+        if name_node is None:
+            return
+        name = _ts_text(src, name_node)
+        cls = _ts_symbol(src, node, name, is_class=True, owner=None, doc=doc)
+        cls.bases = _ts_class_bases(src, node)
+        info.syms[name] = cls
+        if is_default:
+            info.default = name
+        body = node.child_by_field_name("body")
+        if body is None:
+            return
+        last_comment = ""
+        for child in body.named_children:
+            if child.type == "comment":
+                last_comment = _ts_comment(src, child)
+                continue
+            mdoc = last_comment or _ts_leading_comment(src, child)
+            last_comment = ""
+            if child.type in _TS_METHOD_TYPES:
+                mname_node = child.child_by_field_name("name")
+                if mname_node is None:
+                    continue
+                mname = _ts_text(src, mname_node)
+                qual = f"{name}.{mname}"
+                info.syms[qual] = _ts_symbol(src, child, qual, is_class=False, owner=name, doc=mdoc)
+            elif child.type == "field_definition":
+                mname_node = child.child_by_field_name("name")
+                value = child.child_by_field_name("value")
+                if mname_node is None or value is None or value.type not in _TS_FUNCTION_VALUES:
+                    continue
+                mname = _ts_text(src, mname_node)
+                qual = f"{name}.{mname}"
+                info.syms[qual] = _ts_symbol(src, child, qual, is_class=False, owner=name, doc=mdoc)
+
+    def add_arrow_declaration(node, doc: str) -> None:
+        for declarator in node.named_children:
+            if declarator.type != "variable_declarator":
+                continue
+            value = declarator.child_by_field_name("value")
+            if value is None or value.type not in _TS_FUNCTION_VALUES:
+                continue
+            name_node = declarator.child_by_field_name("name")
+            if name_node is None or name_node.type != "identifier":
+                continue
+            name = _ts_text(src, name_node)
+            info.syms[name] = _ts_symbol(src, declarator, name, is_class=False, owner=None, doc=doc)
+
+    def handle_declaration(node, doc: str, *, is_default: bool = False) -> None:
+        if node.type in ("function_declaration", "generator_function_declaration"):
+            add_function(node, doc, is_default=is_default)
+        elif node.type in _TS_CLASS_TYPES:
+            add_class(node, doc, is_default=is_default)
+        elif node.type in ("lexical_declaration", "variable_declaration"):
+            add_arrow_declaration(node, doc)
+        elif node.type in _TS_TYPE_DECL_TYPES:
+            name_node = node.child_by_field_name("name")
+            if name_node is not None:
+                name = _ts_text(src, name_node)
+                info.syms[name] = _ts_symbol(src, node, name, is_class=True, owner=None, doc=doc)
+
+    last_comment = ""
+    for child in root.named_children:
+        if child.type == "comment":
+            last_comment = _ts_comment(src, child)
+            continue
+        doc = last_comment or _ts_leading_comment(src, child)
+        last_comment = ""
+        if child.type == "export_statement":
+            decl = child.child_by_field_name("declaration")
+            if decl is not None:
+                handle_declaration(decl, doc, is_default=_ts_is_default_export(src, child))
+        else:
+            handle_declaration(child, doc)
+
+
+def _scan_ts_file(path: Path, rel: str, rels: set[str]) -> _File:
+    label = _LANGUAGE_LABEL[_language(rel)]
+    text = f"{label} module {rel}"
+    try:
+        if path.stat().st_size > _MAX_FILE_BYTES:
+            return _File(rel=rel, text=text)
+        src = path.read_bytes()
+    except OSError:
+        return _File(rel=rel, text=text)
+    try:
+        root = _ts_parser(_ts_kind(rel)).parse(src).root_node
+    except (ValueError, RuntimeError):
+        return _File(rel=rel, text=text)
+    first_child = root.named_children[0] if root.named_children else None
+    if first_child is not None and first_child.type == "comment":
+        first = _ts_comment(src, first_child)
+        if first:
+            text = first
+    info = _File(rel=rel, text=text)
+    _scan_ts_imports(info, root, src, rel, rels)
+    _scan_ts_decls(info, root, src, rel)
+    return info
+
+
+def _scan_source_file(path: Path, rel: str, index: _ModuleIndex, rels: set[str]) -> _File:
+    if _language(rel) == "python":
+        return _scan_file(path, rel, index)
+    return _scan_ts_file(path, rel, rels)
+
+
+# --------------------------------------------------------------------------- #
+# Per-file parse cache
+# --------------------------------------------------------------------------- #
+
+
+def _sym_to_dict(sym: _Sym) -> dict:
+    return {
+        "qual": sym.qual,
+        "is_class": sym.is_class,
+        "text": sym.text,
+        "line": sym.line,
+        "signature": sym.signature,
+        "doc": sym.doc,
+        "owner": sym.owner,
+        "calls": [list(ref) for ref in sym.calls],
+        "local_types": dict(sym.local_types),
+        "bases": list(sym.bases),
+        "attr_types": dict(sym.attr_types),
+    }
+
+
+def _sym_from_dict(data: dict) -> _Sym:
+    return _Sym(
+        qual=str(data["qual"]),
+        is_class=bool(data["is_class"]),
+        text=str(data["text"]),
+        line=int(data.get("line", 0)),
+        signature=str(data.get("signature", "")),
+        doc=str(data.get("doc", "")),
+        owner=data.get("owner"),
+        calls={tuple(ref) for ref in data.get("calls", [])},
+        local_types=dict(data.get("local_types", {})),
+        bases=list(data.get("bases", [])),
+        attr_types=dict(data.get("attr_types", {})),
+    )
+
+
+def _file_to_dict(info: _File) -> dict:
+    return {
+        "rel": info.rel,
+        "text": info.text,
+        "default": info.default,
+        "syms": {qual: _sym_to_dict(sym) for qual, sym in info.syms.items()},
+        "modules": dict(info.modules),
+        "names": {name: list(value) for name, value in info.names.items()},
+        "stars": list(info.stars),
+        "external": sorted(info.external),
+        "imports": sorted(info.imports),
+    }
+
+
+def _file_from_dict(data: dict) -> _File:
+    return _File(
+        rel=str(data["rel"]),
+        text=str(data["text"]),
+        default=data.get("default"),
+        syms={str(q): _sym_from_dict(s) for q, s in data.get("syms", {}).items()},
+        modules={str(k): str(v) for k, v in data.get("modules", {}).items()},
+        names={str(k): (str(v[0]), str(v[1])) for k, v in data.get("names", {}).items()},
+        stars=[str(s) for s in data.get("stars", [])],
+        external={str(e) for e in data.get("external", [])},
+        imports={str(i) for i in data.get("imports", [])},
+    )
+
+
+def _cache_usable(cache: object, pkg_root: str, rels: list[str]) -> bool:
+    return (
+        isinstance(cache, dict)
+        and cache.get("v") == CACHE_VERSION
+        and cache.get("pkg_root") == pkg_root
+        and cache.get("rels") == rels
+        and isinstance(cache.get("files"), dict)
+        and set(cache["files"]) == set(rels)
+    )
+
+
+def parse_tree_cached(
+    tree: Path,
+    *,
+    pkg_root: str,
+    file_cache: dict | None = None,
+    co_edits: dict[tuple[str, str], int] | None = None,
+    paths: list[Path] | None = None,
+) -> tuple[dict, dict]:
+    """Parse a source tree, reusing per-file parse results from ``file_cache``.
+
+    The cache is keyed by relative path plus (size, mtime_ns); when the file
+    set or ``pkg_root`` changes the whole cache is ignored because module
+    resolution for unchanged files may differ. Returns ``(graph, new_cache)``.
     """
     tree = Path(tree)
     if not tree.is_dir():
         raise FileNotFoundError(
-            f"Source tree not found: {tree}. "
-            f"Point parse_tree() at a real Python package directory."
+            f"Source tree not found: {tree}. Point parse_tree() at a real source tree directory."
         )
 
-    paths = _iter_py_files(tree)
+    paths = paths if paths is not None else _iter_source_files(tree)
     rels = [_rel(tree, p) for p in paths]
-    index = _ModuleIndex(rels, pkg_root)
-    files = {rel: _scan_file(path, rel, index) for path, rel in zip(paths, rels, strict=True)}
+    py_rels = [rel for rel in rels if _language(rel) == "python"]
+    index = _ModuleIndex(py_rels, pkg_root)
+    rel_set = set(rels)
+    prev_files = (
+        file_cache["files"] if file_cache is not None and _cache_usable(file_cache, pkg_root, rels) else {}
+    )
+    files: dict[str, _File] = {}
+    new_files: dict[str, dict] = {}
+    for path, rel in zip(paths, rels, strict=True):
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        entry = prev_files.get(rel)
+        if (
+            isinstance(entry, dict)
+            and entry.get("size") == st.st_size
+            and entry.get("mtime_ns") == st.st_mtime_ns
+            and isinstance(entry.get("info"), dict)
+        ):
+            try:
+                info = _file_from_dict(entry["info"])
+            except (KeyError, TypeError, ValueError):
+                info = None
+            if info is not None and info.rel == rel:
+                files[rel] = info
+                new_files[rel] = entry
+                continue
+        info = _scan_source_file(path, rel, index, rel_set)
+        files[rel] = info
+        new_files[rel] = {
+            "size": st.st_size,
+            "mtime_ns": st.st_mtime_ns,
+            "info": _file_to_dict(info),
+        }
 
     nodes: dict[str, dict] = {}
     edges: list[dict] = []
     for rel, info in files.items():
         file_id = f"file:{rel}"
-        nodes[file_id] = {"id": file_id, "kind": "file", "text": info.text}
+        nodes[file_id] = {
+            "id": file_id,
+            "kind": "file",
+            "text": info.text,
+            "lang": _language(rel),
+        }
         for qual, sym in info.syms.items():
             sid = f"sym:{rel}::{qual}"
-            nodes[sid] = {"id": sid, "kind": "sym", "text": sym.text}
+            node: dict = {"id": sid, "kind": "sym", "text": sym.text}
+            if sym.line > 0:
+                node["line"] = sym.line
+            if sym.signature:
+                node["signature"] = sym.signature
+            if sym.doc:
+                node["doc"] = sym.doc
+            nodes[sid] = node
             edges.append({"src": file_id, "dst": sid, "kind": "contains"})
 
     for rel, info in files.items():
@@ -723,13 +1360,23 @@ def parse_tree(tree: Path, *, pkg_root: str) -> dict:
     for src, dst in sorted(call_edges):
         edges.append({"src": src, "dst": dst, "kind": "call"})
 
-    co_edits = _detect_co_edits(tree, known_files=set(files))
+    if co_edits is None:
+        co_edits = _detect_co_edits(tree, known_files=set(files))
+    else:
+        co_edits = {
+            (a, b): count for (a, b), count in co_edits.items() if a in files and b in files and count > 0
+        }
     for (a, b), count in sorted(co_edits.items()):
-        edges.append({
-            "src": f"file:{a}", "dst": f"file:{b}", "kind": "co_edit", "weight": count,
-        })
+        edges.append(
+            {
+                "src": f"file:{a}",
+                "dst": f"file:{b}",
+                "kind": "co_edit",
+                "weight": count,
+            }
+        )
 
-    return {
+    graph = {
         "nodes": nodes,
         "edges": edges,
         "meta": {
@@ -738,5 +1385,40 @@ def parse_tree(tree: Path, *, pkg_root: str) -> dict:
             "n_nodes": len(nodes),
             "n_edges": len(edges),
             "pkg_root": pkg_root,
+            "languages": sorted({_language(rel) for rel in files}),
         },
     }
+    cache = {
+        "v": CACHE_VERSION,
+        "pkg_root": pkg_root,
+        "rels": rels,
+        "files": new_files,
+    }
+    return graph, cache
+
+
+def parse_tree(
+    tree: Path,
+    *,
+    pkg_root: str,
+    co_edits: dict[tuple[str, str], int] | None = None,
+) -> dict:
+    """Parse a source tree into a code graph.
+
+    Args:
+        tree: Root of the project or package to parse.
+        pkg_root: Import name of ``tree`` when it is itself a Python package
+            (``import pkg_root.mod`` then resolves to ``tree/mod.py``).
+        co_edits: Precomputed co-edit edges; when omitted they are read from
+            git history.
+
+    Returns:
+        dict with keys:
+          - nodes: {node_id: {id, kind, text[, line, signature, doc, lang]}}
+          - edges: list of {src, dst, kind[, weight]}
+          - meta: {schema, n_files, n_nodes, n_edges, pkg_root, languages}
+
+    Raises:
+        FileNotFoundError: if tree is not a directory.
+    """
+    return parse_tree_cached(tree, pkg_root=pkg_root, co_edits=co_edits)[0]

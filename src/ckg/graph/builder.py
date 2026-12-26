@@ -33,6 +33,13 @@ def validate_graph(data: object) -> dict:
     for nid, node in nodes.items():
         if not isinstance(node, dict) or not isinstance(node.get("text", ""), str):
             raise ValueError(f"invalid ckg graph: malformed node {nid!r}")
+        if "line" in node and (
+            not isinstance(node["line"], int) or isinstance(node["line"], bool) or node["line"] < 0
+        ):
+            raise ValueError(f"invalid ckg graph: malformed node {nid!r}")
+        for key in ("signature", "doc", "lang"):
+            if key in node and not isinstance(node[key], str):
+                raise ValueError(f"invalid ckg graph: malformed node {nid!r}")
     for edge in edges:
         if not (
             isinstance(edge, dict)
@@ -44,6 +51,8 @@ def validate_graph(data: object) -> dict:
             raise ValueError(f"invalid ckg graph: malformed edge {edge!r}")
     if not isinstance(data.get("meta", {}), dict):
         raise ValueError("invalid ckg graph: 'meta' must be an object")
+    if "sem" in data and not isinstance(data["sem"], dict):
+        raise ValueError("invalid ckg graph: 'sem' must be an object")
     return data
 
 
@@ -116,18 +125,31 @@ class CodeGraph:
         return cls(nodes=nodes, edges=data.get("edges", []), meta=data.get("meta", {}))
 
 
-def build_graph(tree: Path, *, pkg_root: str) -> dict:
+def attach_indexes(graph: dict, *, semantic: bool = False) -> dict:
+    """Attach the lexical index (and, on request, the semantic one) to a graph."""
+    from ckg.retrieval.lexical import build_index
+    from ckg.retrieval.semantic import build_semantic_index, semantic_enabled
+
+    graph["lex"] = build_index(graph["nodes"])
+    if semantic or semantic_enabled():
+        index = build_semantic_index(graph["nodes"])
+        if index is not None:
+            graph["sem"] = index
+    return graph
+
+
+def build_graph(tree: Path, *, pkg_root: str, semantic: bool = False) -> dict:
     """Parse ``tree`` into a graph and attach the lexical index.
 
     The single entry point used by ``ckg build``/``ckg load`` and the on-demand
-    cache build, so every graph cache has the same shape.
+    cache build, so every graph cache has the same shape. With ``semantic``
+    (or ``CKG_SEMANTIC=1``) and an installed embedding backend, the graph also
+    carries an embedding index used when lexical anchors find nothing.
     """
     from ckg.graph.parser import parse_tree
-    from ckg.retrieval.lexical import build_index
 
     graph = parse_tree(Path(tree), pkg_root=pkg_root)
-    graph["lex"] = build_index(graph["nodes"])
-    return graph
+    return attach_indexes(graph, semantic=semantic)
 
 
 # --------------------------------------------------------------------------- #
@@ -181,10 +203,7 @@ def _render_text(value: object, limit: int) -> str:
     """Untrusted text (repo docstrings and paths, cache files, the prompt) as
     one bounded line without markdown structure or invisible characters, so it
     cannot open headings, rules or fences inside the injected map."""
-    text = "".join(
-        " " if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") else ch
-        for ch in str(value)
-    )
+    text = "".join(" " if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") else ch for ch in str(value))
     text = " ".join(text.split()).translate(_MAP_STRIP)
     while "---" in text:
         text = text.replace("---", "-")
@@ -195,9 +214,44 @@ def _file_line(graph: CodeGraph, file_id: str) -> str:
     rel = _render_text(file_id.removeprefix("file:"), _MAP_PATH_MAX)
     node = graph.node(file_id)
     label = _render_text(node.get("text", ""), _MAP_LABEL_MAX) if node else ""
-    if not label or label == f"Python module {rel}":
+    lang = node.get("lang", "python") if node else "python"
+    label_name = {"python": "Python", "typescript": "TypeScript", "javascript": "JavaScript"}.get(
+        lang, str(lang).title()
+    )
+    if not label or label == f"{label_name} module {rel}":
         return f"- `{rel}`"
     return f"- `{rel}` — {label}"
+
+
+def _symbol_lines(graph: CodeGraph, file_id: str, scores: dict[str, float], limit: int) -> list[str]:
+    """Top-ranked symbols of an anchor file, as indented map lines."""
+    if limit <= 0:
+        return []
+    found: list[tuple[str, dict]] = []
+    for nbr, kind, direction in graph.neighbors(file_id):
+        if kind != "contains" or direction != "out" or not nbr.startswith("sym:"):
+            continue
+        node = graph.node(nbr)
+        if node is not None:
+            found.append((nbr, node))
+    if not found:
+        return []
+    found.sort(
+        key=lambda item: (
+            -scores.get(item[0], 0.0),
+            item[1].get("line", 0) if isinstance(item[1].get("line"), int) else 0,
+            item[0],
+        )
+    )
+    out: list[str] = []
+    for sid, node in found[:limit]:
+        qual = _render_text(sid.split("::", 1)[-1], _MAP_LABEL_MAX)
+        line = node.get("line")
+        where = f" (L{line})" if isinstance(line, int) and line > 0 else ""
+        text = _render_text(node.get("text", ""), _MAP_LABEL_MAX)
+        desc = f" — {text}" if text else ""
+        out.append(f"    - `{qual}`{where}{desc}")
+    return out
 
 
 def render_structure_map(
@@ -208,6 +262,8 @@ def render_structure_map(
     max_extra: int = 15,
     query: str = "",
     scores: dict[str, float] | None = None,
+    symbol_scores: dict[str, float] | None = None,
+    max_symbols: int = 5,
 ) -> str:
     """Render a compact markdown structure map for agent injection.
 
@@ -219,6 +275,9 @@ def render_structure_map(
         query: The retrieval query (for the preamble).
         scores: Relevance per file id. When given, the reach list shows the
             highest-scoring files first; otherwise the nearest ones.
+        symbol_scores: Relevance per symbol id, used to pick the symbols shown
+            under each anchor file (by line when absent).
+        max_symbols: Maximum symbols listed per anchor file (0 disables).
 
     Returns:
         A markdown string suitable for appending to a system prompt.
@@ -250,9 +309,7 @@ def render_structure_map(
                 via[nbr].add(current)
 
     def names(file_ids: set[str]) -> str:
-        return ", ".join(
-            _render_text(f.removeprefix("file:"), _MAP_PATH_MAX) for f in sorted(file_ids)[:3]
-        )
+        return ", ".join(_render_text(f.removeprefix("file:"), _MAP_PATH_MAX) for f in sorted(file_ids)[:3])
 
     shown_query = _render_text(query, _MAP_QUERY_MAX)
     parts: list[str] = [
@@ -263,7 +320,9 @@ def render_structure_map(
         "### Anchor Files (lexical match)",
         "",
     ]
-    parts.extend(_file_line(graph, a) for a in anchors)
+    for a in anchors:
+        parts.append(_file_line(graph, a))
+        parts.extend(_symbol_lines(graph, a, symbol_scores or {}, max_symbols))
 
     parts.append("")
     parts.append(f"### Dependency Reach ({int(hops)}-hop imports, calls, co-edits)")
@@ -273,9 +332,7 @@ def render_structure_map(
         parts.append("*(No additional files found in the graph neighborhood.)*")
     else:
         rank = scores or {}
-        ordered = sorted(
-            depth_of, key=lambda fid: (-rank.get(fid, 0.0), depth_of[fid], fid)
-        )[:max_extra]
+        ordered = sorted(depth_of, key=lambda fid: (-rank.get(fid, 0.0), depth_of[fid], fid))[:max_extra]
         for file_id in ordered:
             if file_id in direct:
                 why = "; ".join(
