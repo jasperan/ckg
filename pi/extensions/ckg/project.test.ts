@@ -1,38 +1,36 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { detectProject, graphCachePath, graphCacheStamp, isCodingPrompt } from "./project.ts";
+import { dirname, join } from "node:path";
+import { detectProject, graphCachePath, graphCacheStamp } from "./project.ts";
 
-test("coding prompts pass the shared gate", () => {
-  assert.equal(isCodingPrompt("implement a fix for the rate limiter bug"), true);
-  assert.equal(isCodingPrompt("write a migration script"), true);
-  assert.equal(isCodingPrompt("what is the capital of France?"), false);
-  assert.equal(isCodingPrompt("update the docs"), false);
-});
-
-test("detectProject walks up to the marker", () => {
+test("detectProject prefers the git work tree over a package inside it", () => {
   const root = mkdtempSync(join(tmpdir(), "ckg-proj-"));
-  mkdirSync(join(root, "src", "deep"), { recursive: true });
-  writeFileSync(join(root, "package.json"), "{}");
-  assert.deepEqual(detectProject(join(root, "src", "deep")), {
-    root,
-    marker: "package.json",
-  });
+  const pkg = join(root, "packages", "core");
+  mkdirSync(join(pkg, "src"), { recursive: true });
+  assert.equal(detectProject(join(pkg, "src")), null);
+  writeFileSync(join(pkg, "package.json"), "{}");
+  assert.equal(detectProject(join(pkg, "src")), pkg);
+  mkdirSync(join(root, ".git"));
+  assert.equal(detectProject(join(pkg, "src")), root);
 });
 
-test("detectProject returns null without a marker", () => {
-  const root = mkdtempSync(join(tmpdir(), "ckg-none-"));
-  const nested = join(root, "a");
-  mkdirSync(nested);
-  assert.equal(detectProject(nested), null);
+test("graphCachePath is where the ckg command writes", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "ckg näme-"));
+  const python = join(import.meta.dirname, "..", "..", "..", ".venv", "bin", "python");
+  if (!existsSync(python)) return t.skip("needs the Python environment");
+  const script = "import sys; from ckg.graph.cache import cache_path; print(cache_path(sys.argv[1]))";
+  const expected = execFileSync(python, ["-c", script, root], { encoding: "utf8" }).trim();
+  assert.equal(graphCachePath(root), expected);
 });
 
 test("graphCacheStamp is null until the graph file exists and changes on rewrite", () => {
+  process.env.CKG_CACHE_DIR = mkdtempSync(join(tmpdir(), "ckg-cache-"));
   const root = mkdtempSync(join(tmpdir(), "ckg-stamp-"));
   assert.equal(graphCacheStamp(root), null);
-  mkdirSync(join(root, ".ckg"), { recursive: true });
+  mkdirSync(dirname(graphCachePath(root)), { recursive: true });
   writeFileSync(graphCachePath(root), "{}");
   const first = graphCacheStamp(root);
   assert.notEqual(first, null);

@@ -1,23 +1,75 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { abortBackground, countAnchors, newSessionState } from "./context.ts";
+import { dirname, join } from "node:path";
+import { abortBackground, buildMap, countFiles, newSessionState } from "./context.ts";
+import { graphCachePath } from "./project.ts";
 import { ServeWorker } from "./serve.ts";
 
-test("countAnchors counts anchor file lines only", () => {
+test("countFiles counts the files to start with", () => {
   const map = [
-    "### Anchor Files (lexical match)",
+    "## CKG structure map for `x`",
+    "### Start here",
+    "",
     "- `a.py` — A",
-    "    - `f` (L1) — def f()",
+    "    - L1 `def f()`",
     "- `b.py`",
-    "### Dependency Reach (2-hop imports, calls, co-edits)",
-    "- `c.py` — C",
+    "",
+    "### Connected files",
+    "",
+    "- `c.py` (calls)",
   ].join("\n");
-  assert.equal(countAnchors(map), 2);
-  assert.equal(countAnchors("no anchors here"), 0);
+  assert.equal(countFiles(map), 2);
+  assert.equal(countFiles("no map here"), 0);
 });
+
+/** A stand-in for the ckg command: `serve` answers, or exits when told to. */
+function fakeCli(dir: string, serve: "answers" | "exits"): string {
+  const bin = join(dir, "fake-ckg");
+  writeFileSync(
+    bin,
+    `#!/usr/bin/env node
+const args = process.argv.slice(2);
+const map = (via, task) => "### Start here\\n\\n- \`" + via + ".py\` " + JSON.stringify(task);
+if (args[0] === "serve") {
+  if (${JSON.stringify(serve)} === "exits") process.exit(3);
+  require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
+    const req = JSON.parse(line);
+    process.stdout.write(JSON.stringify({ id: req.id, ok: req.cmd === "map", map: map("worker", req.task) }) + "\\n");
+  });
+} else {
+  process.stdout.write(map(args[0], args.at(-1)));
+}
+`,
+    { mode: 0o755 },
+  );
+  return bin;
+}
+
+for (const [serve, via] of [["answers", "worker"], ["exits", "map"]] as const) {
+  test(`buildMap gets the map when the worker ${serve}`, async () => {
+    const root = mkdtempSync(join(tmpdir(), "ckg-map-"));
+    process.env.CKG_CACHE_DIR = join(root, "cache");
+    mkdirSync(dirname(graphCachePath(root)), { recursive: true });
+    writeFileSync(join(root, "package.json"), "{}");
+    writeFileSync(graphCachePath(root), "{}");
+    const state = newSessionState();
+    state.cli = { bin: fakeCli(root, serve), source: "test" };
+    const counts: number[] = [];
+    const prompt = "fix the login bug\n\nin function check()";
+    try {
+      const hooks = { onInjectDone: (n: number) => counts.push(n) };
+      const map = await buildMap(state, prompt, root, hooks);
+      // The first line of a prompt matters more: line breaks must survive.
+      assert.equal(map, `### Start here\n\n- \`${via}.py\` ${JSON.stringify(prompt)}`);
+      assert.equal(await buildMap(state, prompt, root, hooks), map);
+      assert.deepEqual(counts, [1, 1]);
+    } finally {
+      abortBackground(state);
+    }
+  });
+}
 
 test("abortBackground aborts pending controllers and stops the worker", () => {
   const state = newSessionState();
@@ -45,16 +97,16 @@ test("ServeWorker frames JSON requests over a persistent process", async () => {
 const readline = require("node:readline");
 readline.createInterface({ input: process.stdin }).on("line", (line) => {
   const req = JSON.parse(line);
-  process.stdout.write(JSON.stringify({ id: req.id, ok: true, map: "mapped " + req.query }) + "\\n");
+  process.stdout.write(JSON.stringify({ id: req.id, ok: true, map: "mapped " + req.task }) + "\\n");
 });
 `,
     { mode: 0o755 },
   );
   const worker = new ServeWorker({ bin, source: "test" }, dir);
   try {
-    const reply = await worker.request({ cmd: "inject", query: "q" }, 5000);
+    const reply = await worker.request({ cmd: "map", task: "q" }, 5000);
     assert.deepEqual(reply, { id: 1, ok: true, map: "mapped q" });
-    const second = await worker.request({ cmd: "inject", query: "again" }, 5000);
+    const second = await worker.request({ cmd: "map", task: "again" }, 5000);
     assert.deepEqual(second, { id: 2, ok: true, map: "mapped again" });
   } finally {
     worker.kill();

@@ -12,8 +12,8 @@
  *
  * Activity overlay (shown until the next update):
  *   ⚙ CKG building graph… / installing…  — background work running
- *   CKG analyzing… / querying…           — transient busy text
- *   ✓ CKG map injected (n anchors)       — feedback after success
+ *   CKG analyzing… / mapping…            — transient busy text
+ *   ✓ CKG map added (n files)            — feedback after success
  */
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { loadSettings } from "./config.ts";
@@ -22,8 +22,8 @@ export type CkgHudState = "on" | "off" | "no-cli";
 
 /** Transient overlay for the footer segment. Callers pass one per update. */
 export type CkgHudActivity =
-  | { kind: "working"; detail: string } // busy text, e.g. "querying…"
-  | { kind: "done"; detail: string } // success feedback, e.g. "map injected (5 anchors)"
+  | { kind: "working"; detail: string } // busy text, e.g. "mapping…"
+  | { kind: "done"; detail: string } // success feedback, e.g. "map added (5 files)"
   | { kind: "background"; detail: string }; // long-running background work
 
 export function computeHudState(projectRoot: string | undefined, hasCli: boolean): CkgHudState {

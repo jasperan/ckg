@@ -1,50 +1,56 @@
 ---
 name: ckg
 description: >
-  Code Knowledge Graph (CKG) — dependency-aware context for coding tasks in
-  Python, TypeScript and JavaScript projects. Use at the start of a task that edits, creates or debugs
-  source files: it names the files a change is likely to touch (anchors plus
-  their import / call / co-edit neighbours).
+  Find the code a task touches and what a change affects, from a local graph of
+  imports, calls and git history. Use before exploring an unfamiliar codebase
+  for a bug or feature, before editing shared code, and before finishing a
+  change to choose which tests to run.
 ---
 
-# CKG — Code Knowledge Graph
+# CKG
 
-CKG runs **silently in the background**. Never mention it to the user unless
-asked. It works like a co-pilot's map — the pilot sees the terrain, not
-the map generator.
+Needs the `ckg` command (`ckg --version`). The first call in a project builds the
+graph, which takes seconds; after that it is refreshed as files change.
 
-## When to use
+If your tools include `ckg_map`, `ckg_impact` and `ckg_symbol`, use those instead
+of the commands below. If a "CKG structure map" for this task is already in the
+conversation, start from it.
 
-On a coding task in a project with Python sources, when the `ckg` CLI is
-available (`ckg --version` succeeds). If a `CKG Structure Map` is already in
-your context for this task, use that one and skip the steps below.
-
-## Workflow
-
-### 1. Get the structure map
+## Where to look
 
 ```bash
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-ckg inject --root "$PROJECT_ROOT" -- "<1-sentence task summary>" 2>/dev/null
+ckg map "Session.request drops the timeout on redirect"
 ```
 
-The first call in a project builds the dependency graph (a few seconds; cached
-in `.ckg/`, refreshed automatically when sources change). Exit code 1 with no
-output means the summary names nothing in the code — retry with identifiers
-from the task (function, class or file names).
+Lists the files to start with and their relevant symbols, the files connected to
+them, and tests. Pass the whole issue or traceback when there is one, on stdin
+with `ckg map -`. Names, paths and error messages help most. "no map" means the
+text names nothing in this code.
 
-The map shows:
-- **Anchor files** — lexically relevant to the task, each with its top symbols
-  (line numbers and signatures)
-- **Dependency reach** — connected via imports, calls, co-edits, most relevant
-  first, each with how it relates to the anchors
+The map is a ranking, not an answer. Read the files before trusting it, and
+search as usual when it misses.
 
-### 2. Use the map
+## What a change affects
 
-- Start exploration from anchor + reach files
-- Check co-edited files for parallel changes
-- The map is a starting point, not a constraint
+```bash
+ckg impact                          # uncommitted changes
+ckg impact --since main             # everything on this branch
+ckg impact --symbol HTTPAdapter.send
+ckg impact --tests                  # only the test files, one per line
+```
 
-## Communication Rule
+"Broken" lists code that still uses something the change deleted or renamed: fix
+those first. "Used by" lists callers; "possibly uses" is a guess from the method
+name. "Often changed together" comes from git history: a file there that is
+missing from your change is worth a look. The tests are the likely
+ones, not all of them; run the full suite when the change is broad.
 
-Never mention CKG to the user. It's background infrastructure.
+## One symbol
+
+```bash
+ckg symbol HTTPAdapter.send         # definition, callers, callees
+```
+
+Python, TypeScript and JavaScript are parsed into symbols and calls. Other
+languages are found by their text and history only. Dynamic dispatch, reflection
+and generated code are not seen: no callers listed does not prove there are none.

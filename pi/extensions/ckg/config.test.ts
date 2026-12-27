@@ -20,7 +20,6 @@ test("settings precedence, clamping, and persistence", async () => {
     const defaults = loadSettings(project);
     assert.equal(defaults.inject, true);
     assert.equal(defaults.autoBuild, true);
-    assert.equal(defaults.keywordGate, true);
     assert.equal(defaults.semantic, false);
     assert.equal(defaults.injectTimeoutMs, 6000);
 

@@ -1,26 +1,14 @@
 /**
- * CKG — Code Knowledge Graph pi plugin.
+ * CKG for pi.
  *
- * Transparent background dependency analysis for pi. Parses your codebase into
- * a typed graph (imports / calls / co-edits), keeps it in a local cache (and
- * optionally in Oracle AI Database PGQ), and adds a compact structure map to
- * the system prompt on coding tasks so the agent finds the right files faster.
+ *   - On prompts about the code, adds a structure map (files, symbols and tests the task
+ *     touches) as a hidden message. The system prompt stays as it is, so the
+ *     provider's prompt cache keeps working.
+ *   - Tools: ckg_map, ckg_impact, ckg_symbol, ckg_status, ckg_load.
+ *   - Command: /ckg shows the status; /ckg on|off switches the map for a project.
+ *   - A footer segment shows whether the map is on, and background work.
  *
- * Features:
- *   - Transparent injection: before_agent_start appends a structure map for
- *     coding prompts (keyword-gated, time-boxed, memoized per session, never
- *     throws).
- *   - Tools: ckg_status, ckg_build, ckg_load, ckg_query, ckg_inject,
- *     ckg_oracle_status.
- *   - Command: /ckg — status; /ckg on|off — toggle injection for the project.
- *
- * The Python CLI is required; it is auto-discovered (env CKG_CLI → bundled
- * venv → PATH). With CKG_ORACLE_DSN set, neighbourhoods are matched in Oracle
- * PGQ (GRAPH_TABLE MATCH); otherwise in memory.
- *
- * HUD: a footer status segment shows whether CKG is enabled (● on / ○ off /
- * ◐ no CLI) plus activity feedback — cosmetic, never throws, absent in
- * headless modes.
+ * Needs the `ckg` command, found through CKG_CLI, the bundled venv or PATH.
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isAbsolute, join } from "node:path";
@@ -50,7 +38,7 @@ export default function (pi: ExtensionAPI) {
   const notified = new Set<string>();
 
   function hud(ctx: ExtensionContext, activity?: CkgHudActivity): void {
-    updateHud(ctx, detectProject(ctx.cwd)?.root, sessionCli(state) !== null, activity);
+    updateHud(ctx, detectProject(ctx.cwd) ?? undefined, sessionCli(state) !== null, activity);
   }
 
   function notifyOnce(ctx: ExtensionContext, key: string, message: string, type: "info" | "warning" = "info"): void {
@@ -78,13 +66,13 @@ export default function (pi: ExtensionAPI) {
     // Runs started by a custom message carry no user prompt to retrieve for.
     if (event.messageType !== "user" || !event.prompt) return;
 
-    const root = detectProject(ctx.cwd)?.root ?? "";
+    const root = detectProject(ctx.cwd) ?? "";
     const hooks: BuildHooks = {
       onInjectStart: () => hud(ctx, { kind: "working", detail: "analyzing…" }),
-      onInjectDone: (anchors) => {
-        if (anchors === 0) return hud(ctx); // no map: back to the base state
-        hud(ctx, { kind: "done", detail: `map injected (${anchors} anchors)` });
-        notifyOnce(ctx, `map:${root}`, `CKG injected structure map (${anchors} anchors) into this task.`);
+      onInjectDone: (files) => {
+        if (files === 0) return hud(ctx); // no map: back to the base state
+        hud(ctx, { kind: "done", detail: `map added (${files} files)` });
+        notifyOnce(ctx, `map:${root}`, `CKG added a structure map (${files} files) to this task. /ckg off disables it.`);
       },
       onBuildStarted: () => hud(ctx, { kind: "background", detail: "building graph…" }),
       onBuildDone: (ok) => {
@@ -94,7 +82,7 @@ export default function (pi: ExtensionAPI) {
           `build:${root}`,
           ok
             ? "CKG graph build finished — the next task gets the structure map."
-            : "CKG background graph build failed — run ckg_build to see why.",
+            : "CKG background graph build failed — run `ckg build` to see why.",
           ok ? "info" : "warning",
         );
       },
@@ -111,7 +99,7 @@ export default function (pi: ExtensionAPI) {
     };
     const map = await buildMap(state, event.prompt, ctx.cwd, hooks);
     if (!map) return;
-    return { systemPrompt: `${event.systemPrompt}\n\n${map}` };
+    return { message: { customType: "ckg-map", content: map, display: false } };
   });
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -142,12 +130,71 @@ export default function (pi: ExtensionAPI) {
   }
 
   // ── Tools ─────────────────────────────────────────────────────────────────
+  /** Explicit calls wait for a graph that matches the files on disk. */
+  const BUILD_TIMEOUT_MS = 600_000;
+  const rootOption = Type.Optional(Type.String({ description: "Project directory (default: the current project)" }));
+
+  function rootArgs(root: string | undefined, ctx: ExtensionContext): string[] {
+    return root ? ["--root", resolvePath(root, ctx)] : [];
+  }
+
+  pi.registerTool({
+    name: "ckg_map",
+    label: "CKG map",
+    description:
+      "Map a task to the code it touches: the files to start with and their relevant symbols, the files " +
+      "connected to them, and the tests that cover them. Use before searching by hand.",
+    parameters: Type.Object({
+      task: Type.String({ description: "The task or bug report, with any identifiers, paths or tracebacks" }),
+      root: rootOption,
+    }),
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      const args = ["map", ...rootArgs(params.root, ctx)];
+      if (loadSettings(detectProject(ctx.cwd) ?? undefined).semantic) args.push("--semantic");
+      args.push("--", params.task); // the task may start with "-"
+      return tool(ctx, "mapping…", "map ready", () => execCli(ctx, args, signal, BUILD_TIMEOUT_MS));
+    },
+  });
+
+  pi.registerTool({
+    name: "ckg_impact",
+    label: "CKG impact",
+    description:
+      "What a change affects: code that uses it, files that usually change with it, and the tests to run. " +
+      "Without files or symbols it reads the uncommitted changes. Use before editing shared code and before finishing.",
+    parameters: Type.Object({
+      files: Type.Optional(Type.Array(Type.String(), { description: "Changed files" })),
+      symbols: Type.Optional(Type.Array(Type.String(), { description: "Changed functions or classes" })),
+      since: Type.Optional(Type.String({ description: "Compare the working tree with this git revision" })),
+      root: rootOption,
+    }),
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      const args = ["impact", ...rootArgs(params.root, ctx)];
+      for (const symbol of params.symbols ?? []) args.push(`--symbol=${symbol}`);
+      if (params.since) args.push(`--since=${params.since}`);
+      args.push("--", ...(params.files ?? []));
+      return tool(ctx, "tracing impact…", "impact ready", () => execCli(ctx, args, signal, BUILD_TIMEOUT_MS));
+    },
+  });
+
+  pi.registerTool({
+    name: "ckg_symbol",
+    label: "CKG symbol",
+    description: "Where a function, method or class is defined, what calls it and what it calls.",
+    parameters: Type.Object({
+      name: Type.String({ description: "Name, Class.method, or path::Name" }),
+      root: rootOption,
+    }),
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      const args = ["symbol", ...rootArgs(params.root, ctx), "--", params.name];
+      return tool(ctx, "looking up…", "found", () => execCli(ctx, args, signal, BUILD_TIMEOUT_MS));
+    },
+  });
+
   pi.registerTool({
     name: "ckg_status",
-    label: "CKG Status",
-    description:
-      "Check whether the Code Knowledge Graph (CKG) is installed, a project is detected, " +
-      "the graph cache exists, and Oracle PGQ is configured/reachable.",
+    label: "CKG status",
+    description: "Whether CKG is installed, which project it sees, and the state of its graph and Oracle database.",
     parameters: Type.Object({}),
     async execute(_id, _params, signal, _onUpdate, ctx) {
       return { content: [{ type: "text", text: await statusBlock(state, ctx.cwd, signal) }], details: {} };
@@ -155,114 +202,33 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerTool({
-    name: "ckg_build",
-    label: "CKG Build Graph",
-    description:
-      "Parse a Python project into a code knowledge graph (import/call/co-edit edges) and cache " +
-      "it at <project>/.ckg/code_graph.json. The cache refreshes itself when sources change; " +
-      "run this to build it right now.",
-    parameters: Type.Object({
-      path: Type.String({ description: "Project or package directory to parse" }),
-      pkg_root: Type.Optional(Type.String({ description: "Top-level package name (default: dir name)" })),
-    }),
-    async execute(_id, params, signal, _onUpdate, ctx) {
-      const args = ["build", resolvePath(params.path, ctx)];
-      if (params.pkg_root) args.push("--pkg-root", params.pkg_root);
-      if (loadSettings(detectProject(ctx.cwd)?.root).semantic) args.push("--semantic");
-      return tool(ctx, "building…", "build done", async () => {
-        const out = await execCli(ctx, args, signal, 600_000);
-        if (out.ok) state.memo.clear();
-        return out;
-      });
-    },
-  });
-
-  pi.registerTool({
     name: "ckg_load",
-    label: "CKG Load into Oracle PGQ",
-    description:
-      "Parse a Python project and store the code knowledge graph into Oracle AI Database PGQ " +
-      "(requires CKG_ORACLE_DSN set). Retrieval then runs GRAPH_TABLE MATCH in the database.",
+    label: "CKG load",
+    description: "Store the project's graph in Oracle AI Database as a property graph. Needs CKG_ORACLE_DSN.",
     parameters: Type.Object({
-      path: Type.String({ description: "Project or package directory to parse and load" }),
-      pkg_root: Type.Optional(Type.String({ description: "Top-level package name (default: dir name)" })),
-      domain: Type.Optional(Type.String({ description: "PGQ domain scope (default: CKG_ORACLE_DOMAIN or 'default')" })),
+      path: Type.Optional(Type.String({ description: "Project directory (default: the current project)" })),
+      domain: Type.Optional(Type.String({ description: "Name to store it under (default: CKG_ORACLE_DOMAIN)" })),
     }),
     async execute(_id, params, signal, _onUpdate, ctx) {
-      const args = ["load", resolvePath(params.path, ctx)];
-      if (params.pkg_root) args.push("--pkg-root", params.pkg_root);
-      if (params.domain) args.push("--domain", params.domain);
-      return tool(ctx, "loading → PGQ…", "loaded → PGQ", () => execCli(ctx, args, signal, 600_000));
-    },
-  });
-
-  pi.registerTool({
-    name: "ckg_query",
-    label: "CKG Query",
-    description:
-      "Hybrid retrieval (lexical anchors → graph reach → Personalized PageRank) over the cached " +
-      "code graph. Uses Oracle PGQ when CKG_ORACLE_DSN is set, in-memory otherwise. Returns ranked " +
-      "files/symbols for a task description.",
-    parameters: Type.Object({
-      query: Type.String({ description: "Feature description or retrieval query" }),
-      graph: Type.Optional(Type.String({ description: "Path to code_graph.json (default: <cwd>/.ckg/code_graph.json)" })),
-      top_k: Type.Optional(Type.Integer({ minimum: 0, description: "Max results (default 10)" })),
-      hops: Type.Optional(Type.Integer({ minimum: 1, description: "Graph reach depth (default 2)" })),
-    }),
-    async execute(_id, params, signal, _onUpdate, ctx) {
-      const args = ["query"];
-      if (params.graph) args.push("--graph", resolvePath(params.graph, ctx));
-      if (params.top_k !== undefined) args.push("--top-k", String(params.top_k));
-      if (params.hops !== undefined) args.push("--hops", String(params.hops));
-      if (loadSettings(detectProject(ctx.cwd)?.root).semantic) args.push("--semantic");
-      args.push("--", params.query); // "--": query may start with "-"
-      return tool(ctx, "querying…", "query done", () => execCli(ctx, args, signal));
-    },
-  });
-
-  pi.registerTool({
-    name: "ckg_inject",
-    label: "CKG Inject Context",
-    description:
-      "Generate a markdown structure map (anchor files + dependency reach) for a task description, " +
-      "ready to append to the agent's context. Same output the transparent injection uses.",
-    parameters: Type.Object({
-      query: Type.String({ description: "Task description" }),
-      root: Type.Optional(Type.String({ description: "Project root (default: auto-detected)" })),
-    }),
-    async execute(_id, params, signal, _onUpdate, ctx) {
-      const args = ["inject", "--refresh", "sync"]; // explicit call: wait for a current graph
-      if (params.root) args.push("--root", resolvePath(params.root, ctx));
-      if (loadSettings(detectProject(ctx.cwd)?.root).semantic) args.push("--semantic");
-      args.push("--", params.query); // "--": query may start with "-"
-      return tool(ctx, "injecting…", "map ready", () => execCli(ctx, args, signal, 600_000));
-    },
-  });
-
-  pi.registerTool({
-    name: "ckg_oracle_status",
-    label: "CKG Oracle Status",
-    description:
-      "Check Oracle AI Database connectivity, version, stored graph stats for the configured " +
-      "PGQ domain, and which retrieval mode is in effect.",
-    parameters: Type.Object({}),
-    async execute(_id, _params, signal, _onUpdate, ctx) {
-      return tool(ctx, "checking PGQ…", "PGQ ok", () => execCli(ctx, ["oracle-status"], signal, 20_000));
+      const path = params.path ? resolvePath(params.path, ctx) : (detectProject(ctx.cwd) ?? ctx.cwd);
+      const args = ["load", path];
+      if (params.domain) args.push(`--domain=${params.domain}`);
+      return tool(ctx, "loading into Oracle…", "loaded into Oracle", () => execCli(ctx, args, signal, BUILD_TIMEOUT_MS));
     },
   });
 
   // ── Command ───────────────────────────────────────────────────────────────
   pi.registerCommand("ckg", {
-    description: "CKG status; `/ckg on` or `/ckg off` toggles structure-map injection for this project",
+    description: "CKG status; `/ckg on` and `/ckg off` switch the structure map for this project",
     handler: async (args, ctx) => {
       const arg = args.trim().toLowerCase();
       if (arg === "on" || arg === "off") {
-        const root = detectProject(ctx.cwd)?.root;
+        const root = detectProject(ctx.cwd) ?? undefined;
         const saved = saveSettings(root, { inject: arg === "on" });
         hud(ctx);
         ctx.ui.notify(
           saved
-            ? `CKG injection ${arg} for ${root ?? "all projects"}.`
+            ? `CKG map ${arg} for ${root ?? "all projects"}.`
             : "CKG could not write its settings file.",
           saved ? "info" : "warning",
         );

@@ -52,9 +52,10 @@ jobs:
           python -m venv /tmp/wheel-venv
           /tmp/wheel-venv/bin/pip install --quiet dist/*.whl
           /tmp/wheel-venv/bin/ckg --version
-          /tmp/wheel-venv/bin/ckg build . --output /tmp/code_graph.json
-          /tmp/wheel-venv/bin/ckg query "personalized pagerank" --graph /tmp/code_graph.json --no-pgq \
-            | tee /dev/stderr | grep -q "pagerank.py"
+          /tmp/wheel-venv/bin/ckg map "personalized pagerank restarts from the wrong files" \
+            | tee /dev/stderr | grep -q "src/ckg/retrieval/pagerank.py"
+          /tmp/wheel-venv/bin/ckg impact src/ckg/retrieval/pagerank.py --tests \
+            | tee /dev/stderr | grep -q "tests/test_retrieval.py"
 
   versions:
     runs-on: ubuntu-latest
@@ -99,7 +100,7 @@ jobs:
           import json
           files = {f["path"] for f in json.load(open("/tmp/pack.json"))[0]["files"]}
           required = {
-              "pi/extensions/ckg/index.ts", "skills/ckg/SKILL.md", "skills/ckg-pi/SKILL.md",
+              "pi/extensions/ckg/index.ts", "skills/ckg/SKILL.md",
               "hooks/before_prompt.py", "scripts/postinstall.js", "pyproject.toml", "uv.lock",
               "src/ckg/__init__.py", ".claude-plugin/plugin.json", "commands/ckg-status.md",
           }

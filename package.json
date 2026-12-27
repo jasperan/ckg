@@ -1,7 +1,7 @@
 {
   "name": "@jasperan/ckg",
-  "version": "0.3.0",
-  "description": "Code Knowledge Graph (CKG) — structure-aware retrieval for coding agents. Parses Python, TypeScript and JavaScript codebases into typed graphs (imports/calls/co-edits), optionally stores them in Oracle AI Database PGQ, and injects dependency-aware context into pi, Claude Code & Codex so agents find the right files faster.",
+  "version": "0.4.0",
+  "description": "Shows a coding agent which files, symbols and tests a task touches, and what a change breaks. Local code graph from imports, calls and git history.",
   "license": "MIT",
   "author": "Nacho Martinez <jasperan@users.noreply.github.com>",
   "homepage": "https://github.com/jasperan/ckg",
@@ -14,17 +14,17 @@
   },
   "keywords": [
     "pi-package",
-    "pi",
     "claude-plugin",
     "code-graph",
-    "dependency-graph",
-    "retrieval",
-    "pagerank",
-    "oracle",
-    "pgq",
-    "graphrag",
-    "agent-context",
-    "code-knowledge-graph"
+    "code-intelligence",
+    "impact-analysis",
+    "test-selection",
+    "repo-map",
+    "coding-agents",
+    "mcp",
+    "mcp-server",
+    "oracle-database",
+    "pgq"
   ],
   "files": [
     "pi/",
@@ -42,7 +42,8 @@
     "!**/__pycache__/**",
     "!**/*.py[cod]",
     "!**/*.egg-info/**",
-    "!pi/extensions/ckg/*.test.ts"
+    "!pi/extensions/ckg/*.test.ts",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "postinstall": "node scripts/postinstall.js",
@@ -67,9 +68,8 @@
       "./pi/extensions/ckg/index.ts"
     ],
     "skills": [
-      "./skills/ckg",
-      "./skills/ckg-pi"
+      "./skills/ckg"
     ],
-    "image": "https://raw.githubusercontent.com/jasperan/ckg/main/docs/ckg-banner.png"
+    "image": "https://raw.githubusercontent.com/jasperan/ckg/main/docs/assets/social.png"
   }
 }

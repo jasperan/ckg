@@ -10,22 +10,19 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 export interface CkgSettings {
-  /** Transparent structure-map injection on coding prompts. */
+  /** Transparent structure-map injection on prompts about the code. */
   inject: boolean;
   /** Build the graph in the background when missing (that prompt gets no map). */
   autoBuild: boolean;
-  /** Skip injection when the prompt does not look like a coding task. */
-  keywordGate: boolean;
-  /** Build/use the optional embedding index when lexical anchors find nothing. */
+  /** Build/use the optional embedding index when no words match. */
   semantic: boolean;
-  /** Max milliseconds to wait for `ckg inject` before skipping. */
+  /** Max milliseconds to wait for the map before skipping. */
   injectTimeoutMs: number;
 }
 
 const DEFAULTS: CkgSettings = {
   inject: true,
   autoBuild: true,
-  keywordGate: true,
   semantic: false,
   injectTimeoutMs: 6_000,
 };
@@ -58,7 +55,7 @@ function asBoolean(value: unknown): boolean | undefined {
 }
 
 function apply(settings: CkgSettings, raw: Record<string, unknown>): void {
-  for (const key of ["inject", "autoBuild", "keywordGate", "semantic"] as const) {
+  for (const key of ["inject", "autoBuild", "semantic"] as const) {
     const value = asBoolean(raw[key]);
     if (value !== undefined) settings[key] = value;
   }

@@ -1,58 +1,34 @@
-/**
- * CKG activation + project detection helpers.
- *
- * Mirrors the Claude Code hook's activation heuristics: only inject a
- * structure map when the user's prompt looks like a coding task and we are
- * inside a project (`.git`, `pyproject.toml`, or `package.json`).
- */
-import { existsSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import gate from "./gate.json" with { type: "json" };
+/** Which project a directory belongs to, and where its graph is. */
+import { createHash } from "node:crypto";
+import { existsSync, realpathSync, statSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
 
-// Shared with the Claude Code hook (hooks/before_prompt.py reads the same file).
-const CODING_KEYWORDS: readonly string[] = gate.codingKeywords;
-const CODING_PATTERNS: readonly RegExp[] = gate.codingPatterns.map((p) => new RegExp(p, "i"));
-
-export function isCodingPrompt(prompt: string): boolean {
-  if (CODING_KEYWORDS.length === 0 && CODING_PATTERNS.length === 0) return true;
-  const lower = prompt.toLowerCase();
-  const keywordHits = CODING_KEYWORDS.filter((k) => lower.includes(k)).length;
-  if (keywordHits >= 2) return true;
-  return CODING_PATTERNS.some((re) => re.test(prompt));
-}
-
-export interface DetectedProject {
-  root: string;
-  marker: string;
-}
-
-const MARKERS: readonly string[] = gate.markers;
+const MANIFESTS: readonly string[] = ["pyproject.toml", "package.json"];
 
 /**
- * Walk upward from cwd looking for a project root marker. The home directory
- * and the filesystem root never count as a project.
+ * The project around cwd: the git work tree, or without git the nearest
+ * directory with a manifest. The home directory, the temporary directory and
+ * the filesystem root never count. Mirrors src/ckg/project.py.
  */
-export function detectProject(cwd: string): DetectedProject | null {
-  const home = homedir();
-  let dir = cwd;
-  for (;;) {
-    const parent = dirname(dir);
-    if (dir === home || parent === dir) return null;
-    for (const marker of MARKERS) {
-      try {
-        if (existsSync(join(dir, marker))) return { root: dir, marker };
-      } catch {
-        return null;
-      }
-    }
-    dir = parent;
+export function detectProject(cwd: string): string | null {
+  const shared = [homedir(), tmpdir()];
+  let nearest: string | null = null;
+  for (let dir = cwd; !shared.includes(dir) && dirname(dir) !== dir; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".git"))) return dir; // a file in worktrees and submodules
+    if (nearest === null && MANIFESTS.some((name) => existsSync(join(dir, name)))) nearest = dir;
   }
+  return nearest;
 }
 
-/** Graph cache location for a project. */
+/** Where the graph of a project is cached. Mirrors src/ckg/graph/cache.py. */
 export function graphCachePath(root: string): string {
-  return join(root, ".ckg", "code_graph.json");
+  const env = process.env;
+  const home = env.CKG_CACHE_DIR || join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "ckg");
+  const path = realpathSync(root);
+  const name = basename(path).replace(/[^A-Za-z0-9._-]/gu, "_").slice(0, 40);
+  const digest = createHash("sha256").update(path).digest("hex").slice(0, 12);
+  return join(home, `${name}-${digest}`, "code_graph.json");
 }
 
 /**

@@ -24,7 +24,10 @@ def git(repo: Path, *args: str) -> str:
     """Run git in ``repo`` with a fixed identity and no user configuration."""
     return subprocess.run(
         ["git", "-C", str(repo), *args],
-        check=True, capture_output=True, text=True, env=GIT_ENV,
+        check=True,
+        capture_output=True,
+        text=True,
+        env=GIT_ENV,
     ).stdout
 
 

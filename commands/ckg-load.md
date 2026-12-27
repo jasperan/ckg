@@ -1,32 +1,14 @@
 ---
-description: CKG — load the code graph into Oracle PGQ
-argument-hint: "[domain]"
+description: Store this project's graph in Oracle AI Database
+argument-hint: "[--domain NAME]"
 ---
 
-# CKG Load into Oracle PGQ
-
-Store the parsed code graph into Oracle AI Database PGQ so neighbourhoods are
-matched with `GRAPH_TABLE ... MATCH` in the database. Requires `CKG_ORACLE_DSN`
-in the environment (e.g. `localhost:1521/FREEPDB1`). The node and edge tables
-are created when missing.
-
-If `$ARGUMENTS` is empty:
+Needs `CKG_ORACLE_DSN`, `CKG_ORACLE_USER` and `CKG_ORACLE_PASSWORD` in the
+environment. Run:
 
 ```bash
-ckg load .
+ckg load . $ARGUMENTS && ckg oracle-status
 ```
 
-Otherwise `$ARGUMENTS` is the domain to store the graph under:
-
-```bash
-ckg load . --domain "$ARGUMENTS"
-```
-
-Verify afterwards:
-
-```bash
-ckg oracle-status
-```
-
-If Oracle is not configured, show the user how to set `CKG_ORACLE_DSN`,
-`CKG_ORACLE_USER`, and `CKG_ORACLE_PASSWORD`.
+If Oracle is not configured, show the user which variables to set, for example
+`CKG_ORACLE_DSN=localhost:1521/FREEPDB1`.

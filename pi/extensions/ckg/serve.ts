@@ -5,7 +5,7 @@
  * prompts reuse it, so the graph JSON and lexical/semantic indexes are parsed
  * once per process instead of once per prompt. Every failure (spawn error,
  * timeout, malformed line) resolves to null and the caller falls back to the
- * one-shot `ckg inject` CLI.
+ * one-shot `ckg map` command.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -39,8 +39,13 @@ export class ServeWorker {
       child.stderr.resume(); // drain; the worker reports errors in-band
       const lines = createInterface({ input: child.stdout });
       lines.on("line", (line) => this.onLine(line));
-      child.on("exit", () => this.failAll());
-      child.on("error", () => this.failAll());
+      // A child that was replaced must not take its successor down.
+      const gone = () => {
+        if (this.child === child) this.failAll();
+      };
+      child.on("exit", gone);
+      child.on("error", gone);
+      child.stdin.on("error", gone); // EPIPE, when it dies before reading a request
       return true;
     } catch {
       this.child = null;

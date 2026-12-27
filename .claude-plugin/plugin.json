@@ -1,7 +1,7 @@
 {
   "name": "ckg",
-  "description": "Code Knowledge Graph (CKG) — transparent background dependency analysis for Claude Code. Parses Python, TypeScript and JavaScript codebases into typed graphs (imports, calls, co-edits), optionally stores them in Oracle AI Database PGQ, and adds a structure map to coding prompts so the agent finds the right files faster.",
-  "version": "0.3.0",
+  "description": "Shows a coding agent which files, symbols and tests a task touches, and what a change breaks. Local code graph from imports, calls and git history.",
+  "version": "0.4.0",
   "author": {
     "name": "Nacho Martinez",
     "url": "https://github.com/jasperan"
@@ -11,12 +11,15 @@
   "license": "MIT",
   "keywords": [
     "code-graph",
-    "dependency-analysis",
-    "retrieval",
-    "oracle",
-    "pgq",
-    "agent-context",
-    "graphrag"
+    "code-intelligence",
+    "impact-analysis",
+    "test-selection",
+    "repo-map",
+    "coding-agents",
+    "mcp",
+    "mcp-server",
+    "oracle-database",
+    "pgq"
   ],
   "hooks": {
     "UserPromptSubmit": [
@@ -33,14 +36,20 @@
     ]
   },
   "commands": [
+    "./commands/ckg-map.md",
+    "./commands/ckg-impact.md",
     "./commands/ckg-status.md",
-    "./commands/ckg-build.md",
-    "./commands/ckg-load.md",
-    "./commands/ckg-query.md",
-    "./commands/ckg-inject.md",
-    "./commands/ckg-oracle-status.md"
+    "./commands/ckg-load.md"
   ],
   "skills": [
     "./skills"
-  ]
+  ],
+  "mcpServers": {
+    "ckg": {
+      "command": "ckg",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
 }

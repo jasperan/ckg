@@ -97,9 +97,7 @@ class TestSchema:
     def test_ensure_schema_and_graph_creation_are_idempotent(self, mem, stored):
         ensure_schema(mem, table_prefix=PREFIX)
         create_property_graph(mem, graph_name=GRAPH, table_prefix=PREFIX)
-        assert load_graph(mem, domain=DOMAIN, table_prefix=PREFIX)["nodes"].keys() == {
-            n["id"] for n in NODES
-        }
+        assert load_graph(mem, domain=DOMAIN, table_prefix=PREFIX)["nodes"].keys() == {n["id"] for n in NODES}
 
 
 class TestStoreAndLoad:
@@ -130,14 +128,12 @@ class TestStoreAndLoad:
 
 class TestMatch:
     def test_one_hop_follows_edges_in_both_directions(self, mem, stored):
-        rows = match_neighborhood_bulk(mem, anchors=["file:b.py"], domain=DOMAIN, hops=1,
-                                       graph_name=GRAPH)
+        rows = match_neighborhood_bulk(mem, anchors=["file:b.py"], domain=DOMAIN, hops=1, graph_name=GRAPH)
         # b.py has only incoming edges
         assert rows == [{"neighbor": "file:a.py", "hops": 1}, {"neighbor": "file:c.py", "hops": 1}]
 
     def test_two_hops_report_shortest_distance_once(self, mem, stored):
-        rows = match_neighborhood_bulk(mem, anchors=["file:b.py"], domain=DOMAIN, hops=2,
-                                       graph_name=GRAPH)
+        rows = match_neighborhood_bulk(mem, anchors=["file:b.py"], domain=DOMAIN, hops=2, graph_name=GRAPH)
         assert rows == [
             {"neighbor": "file:a.py", "hops": 1},
             {"neighbor": "file:c.py", "hops": 1},
@@ -146,17 +142,19 @@ class TestMatch:
         ]
 
     def test_several_anchors_in_one_call(self, mem, stored):
-        rows = match_neighborhood_bulk(mem, anchors=["file:a.py", "file:d.py"], domain=DOMAIN,
-                                       hops=1, graph_name=GRAPH)
+        rows = match_neighborhood_bulk(
+            mem, anchors=["file:a.py", "file:d.py"], domain=DOMAIN, hops=1, graph_name=GRAPH
+        )
         assert [r["neighbor"] for r in rows] == ["file:b.py", "file:c.py", "sym:a.py::run"]
 
     def test_scoped_to_the_domain(self, mem, stored):
-        assert match_neighborhood_bulk(mem, anchors=["file:b.py"], domain="ckg_test_absent",
-                                       graph_name=GRAPH) == []
+        assert (
+            match_neighborhood_bulk(mem, anchors=["file:b.py"], domain="ckg_test_absent", graph_name=GRAPH)
+            == []
+        )
 
     def test_anchor_text_is_bound(self, mem, stored):
-        assert match_neighborhood_bulk(mem, anchors=["x' OR '1'='1"], domain=DOMAIN,
-                                       graph_name=GRAPH) == []
+        assert match_neighborhood_bulk(mem, anchors=["x' OR '1'='1"], domain=DOMAIN, graph_name=GRAPH) == []
 
 
 def test_hybrid_retrieval_uses_pgq(mem, stored):
@@ -180,14 +178,10 @@ class TestCli:
         assert main(["load", str(sample_pkg_path), "--graph", graph]) == 0
         assert "21 nodes" in capsys.readouterr().out
 
-        ns = argparse.Namespace(path=str(sample_pkg_path), pkg_root="sample_pkg",
-                                graph=str(tmp_path / "g.json"), domain=None)
         # No local graph file: the stored copy is used, and matched with PGQ.
-        query = argparse.Namespace(query="validate email", graph=str(tmp_path / "absent.json"),
-                                   k_anchor=None, hops=None, top_k=None, no_pgq=False, json=False)
-        assert cmd_query(query) == 0
-        out = capsys.readouterr().out
-        assert "Retrieval (pgq)" in out and "validate_email" in out
+        assert main(["query", "validate_email", "--graph", str(tmp_path / "absent.json")]) == 0
+        captured = capsys.readouterr()
+        assert "utils/helpers.py" in captured.out and "(pgq)" in captured.err
 
     def test_summary_reports_the_stored_graph(self, monkeypatch):
         monkeypatch.setenv("CKG_ORACLE_DOMAIN", DOMAIN)
