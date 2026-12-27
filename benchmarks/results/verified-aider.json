@@ -1,0 +1,9902 @@
+{
+ "split": "verified",
+ "summary": {
+  "aider": {
+   "n": 500,
+   "errors": 0,
+   "acc@1": 3.4,
+   "acc@3": 6.4,
+   "acc@5": 9.8,
+   "acc@10": 16.0,
+   "hit@1": 4.2,
+   "hit@3": 8.0,
+   "hit@5": 11.8,
+   "hit@10": 19.2,
+   "mrr": 0.095,
+   "index_s": 46.87,
+   "query_ms": 4215.8,
+   "test_ranks@1": 2.0,
+   "test_ranks@3": 2.8,
+   "test_ranks@5": 5.2
+  }
+ },
+ "instances": [
+  {
+   "id": "astropy__astropy-12907",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/modeling/separable.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      184
+     ],
+     "index_s": 88.994,
+     "query_s": 4.575,
+     "test_ranks": [
+      239
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-13033",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/timeseries/core.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      298
+     ],
+     "index_s": 91.898,
+     "query_s": 5.5577,
+     "test_ranks": [
+      206
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-13236",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/table/table.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 98.247,
+     "query_s": 6.4585,
+     "test_ranks": [
+      148,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-13398",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/coordinates/builtin_frames/__init__.py",
+    "astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py",
+    "astropy/coordinates/builtin_frames/itrs.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      389,
+      374,
+      197
+     ],
+     "index_s": 87.414,
+     "query_s": 5.3786,
+     "test_ranks": [
+      166
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-13453",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/ascii/html.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      99
+     ],
+     "index_s": 98.63,
+     "query_s": 4.4712,
+     "test_ranks": [
+      359
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-13579",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/wcs/wcsapi/wrappers/sliced_wcs.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      96
+     ],
+     "index_s": 89.747,
+     "query_s": 7.5522,
+     "test_ranks": [
+      194
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-13977",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/units/quantity.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 96.734,
+     "query_s": 7.6642,
+     "test_ranks": [
+      4,
+      147
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14096",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/coordinates/sky_coordinate.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 95.497,
+     "query_s": 7.3574,
+     "test_ranks": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14182",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/ascii/rst.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      98
+     ],
+     "index_s": 96.711,
+     "query_s": 5.6214,
+     "test_ranks": [
+      101
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14309",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/fits/connect.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      344
+     ],
+     "index_s": 63.617,
+     "query_s": 4.3497,
+     "test_ranks": [
+      127
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14365",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/ascii/qdp.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      122
+     ],
+     "index_s": 58.495,
+     "query_s": 6.2063,
+     "test_ranks": [
+      332
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14369",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/units/format/cds.py",
+    "astropy/units/format/cds_parsetab.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      136,
+      547
+     ],
+     "index_s": 60.114,
+     "query_s": 3.7249,
+     "test_ranks": [
+      116
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14508",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/fits/card.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      44
+     ],
+     "index_s": 58.21,
+     "query_s": 4.5561,
+     "test_ranks": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14539",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/fits/diff.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      66
+     ],
+     "index_s": 58.052,
+     "query_s": 6.3597,
+     "test_ranks": [
+      59
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14598",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/fits/card.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      45
+     ],
+     "index_s": 67.2,
+     "query_s": 6.735,
+     "test_ranks": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-14995",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/nddata/mixins/ndarithmetic.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      61
+     ],
+     "index_s": 61.526,
+     "query_s": 4.3801,
+     "test_ranks": [
+      171
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-7166",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/utils/misc.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      77
+     ],
+     "index_s": 99.17,
+     "query_s": 4.6502,
+     "test_ranks": [
+      102
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-7336",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/units/decorators.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      82
+     ],
+     "index_s": 87.171,
+     "query_s": 6.9907,
+     "test_ranks": [
+      159,
+      45
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-7606",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/units/core.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      8
+     ],
+     "index_s": 95.643,
+     "query_s": 4.696,
+     "test_ranks": [
+      122
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-7671",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/utils/introspection.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      23
+     ],
+     "index_s": 98.51,
+     "query_s": 5.6653,
+     "test_ranks": [
+      219
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-8707",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/io/fits/card.py",
+    "astropy/io/fits/header.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      47,
+      38
+     ],
+     "index_s": 113.726,
+     "query_s": 4.3633,
+     "test_ranks": [
+      70
+     ]
+    }
+   }
+  },
+  {
+   "id": "astropy__astropy-8872",
+   "repo": "astropy/astropy",
+   "gold": [
+    "astropy/units/quantity.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 107.733,
+     "query_s": 5.9343,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-10097",
+   "repo": "django/django",
+   "gold": [
+    "django/core/validators.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      12
+     ],
+     "index_s": 54.073,
+     "query_s": 4.65,
+     "test_ranks": [
+      null,
+      null
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-10554",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py",
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      20,
+      28
+     ],
+     "index_s": 61.43,
+     "query_s": 4.9846,
+     "test_ranks": [
+      578
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-10880",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/aggregates.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      43
+     ],
+     "index_s": 56.057,
+     "query_s": 3.9924,
+     "test_ranks": [
+      196
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-10914",
+   "repo": "django/django",
+   "gold": [
+    "django/conf/global_settings.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      323
+     ],
+     "index_s": 58.419,
+     "query_s": 5.7113,
+     "test_ranks": [
+      161
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-10973",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/postgresql/client.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      428
+     ],
+     "index_s": 50.234,
+     "query_s": 5.0319,
+     "test_ranks": [
+      838
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-10999",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/dateparse.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      28
+     ],
+     "index_s": 57.804,
+     "query_s": 7.849,
+     "test_ranks": [
+      1162
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11066",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/contenttypes/management/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      283
+     ],
+     "index_s": 55.887,
+     "query_s": 4.9038,
+     "test_ranks": [
+      511
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11087",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/deletion.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      175
+     ],
+     "index_s": 58.123,
+     "query_s": 4.7631,
+     "test_ranks": [
+      340,
+      678
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11095",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      135
+     ],
+     "index_s": 52.765,
+     "query_s": 5.6398,
+     "test_ranks": [
+      408
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11099",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/validators.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      41
+     ],
+     "index_s": 57.284,
+     "query_s": 7.4741,
+     "test_ranks": [
+      145
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11119",
+   "repo": "django/django",
+   "gold": [
+    "django/template/engine.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 55.913,
+     "query_s": 3.9073,
+     "test_ranks": [
+      655
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11133",
+   "repo": "django/django",
+   "gold": [
+    "django/http/response.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      7
+     ],
+     "index_s": 52.809,
+     "query_s": 5.3428,
+     "test_ranks": [
+      210
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11138",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/mysql/operations.py",
+    "django/db/backends/oracle/operations.py",
+    "django/db/backends/sqlite3/base.py",
+    "django/db/backends/sqlite3/operations.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      144,
+      130,
+      157,
+      161
+     ],
+     "index_s": 60.096,
+     "query_s": 3.578,
+     "test_ranks": [
+      190
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11141",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/loader.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      174
+     ],
+     "index_s": 61.338,
+     "query_s": 3.5933,
+     "test_ranks": [
+      346
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11149",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      101
+     ],
+     "index_s": 58.076,
+     "query_s": 4.1132,
+     "test_ranks": [
+      297,
+      257
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11163",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      234
+     ],
+     "index_s": 59.458,
+     "query_s": 3.8487,
+     "test_ranks": [
+      96
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11179",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/deletion.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      232
+     ],
+     "index_s": 54.889,
+     "query_s": 5.2796,
+     "test_ranks": [
+      742
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11206",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/numberformat.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      8
+     ],
+     "index_s": 61.003,
+     "query_s": 4.3281,
+     "test_ranks": [
+      809
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11211",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 55.416,
+     "query_s": 4.4789,
+     "test_ranks": [
+      96,
+      390
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11239",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/postgresql/client.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      387
+     ],
+     "index_s": 60.68,
+     "query_s": 4.6708,
+     "test_ranks": [
+      743
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11265",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 62.175,
+     "query_s": 5.4089,
+     "test_ranks": [
+      504
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11276",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/html.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 57.49,
+     "query_s": 5.051,
+     "test_ranks": [
+      320,
+      67,
+      40,
+      167,
+      653,
+      103,
+      963,
+      1018,
+      886,
+      858,
+      878,
+      279,
+      665,
+      313
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11292",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 58.566,
+     "query_s": 5.5401,
+     "test_ranks": [
+      1049
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11299",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      29
+     ],
+     "index_s": 59.356,
+     "query_s": 3.9306,
+     "test_ranks": [
+      211,
+      1130
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11333",
+   "repo": "django/django",
+   "gold": [
+    "django/urls/base.py",
+    "django/urls/resolvers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      29,
+      9
+     ],
+     "index_s": 56.761,
+     "query_s": 6.1505,
+     "test_ranks": [
+      943
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11400",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/filters.py",
+    "django/db/models/fields/__init__.py",
+    "django/db/models/fields/reverse_related.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      65,
+      16,
+      43
+     ],
+     "index_s": 62.391,
+     "query_s": 5.7233,
+     "test_ranks": [
+      137,
+      159
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11433",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      225
+     ],
+     "index_s": 56.679,
+     "query_s": 5.5786,
+     "test_ranks": [
+      103
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11451",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/backends.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      371
+     ],
+     "index_s": 56.995,
+     "query_s": 5.6419,
+     "test_ranks": [
+      165
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11477",
+   "repo": "django/django",
+   "gold": [
+    "django/urls/resolvers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14
+     ],
+     "index_s": 59.095,
+     "query_s": 5.5916,
+     "test_ranks": [
+      618,
+      1216,
+      1265,
+      858,
+      472
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11490",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 55.991,
+     "query_s": 4.7424,
+     "test_ranks": [
+      43
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11532",
+   "repo": "django/django",
+   "gold": [
+    "django/core/mail/message.py",
+    "django/core/mail/utils.py",
+    "django/core/validators.py",
+    "django/utils/encoding.py",
+    "django/utils/html.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      53,
+      90,
+      196,
+      15,
+      73
+     ],
+     "index_s": 57.773,
+     "query_s": 6.0016,
+     "test_ranks": [
+      70
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11551",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/checks.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      391
+     ],
+     "index_s": 55.98,
+     "query_s": 4.9757,
+     "test_ranks": [
+      68
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11555",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      74
+     ],
+     "index_s": 53.843,
+     "query_s": 4.9525,
+     "test_ranks": [
+      588,
+      259
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11603",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/aggregates.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 56.397,
+     "query_s": 5.0351,
+     "test_ranks": [
+      141
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11728",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admindocs/utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      532
+     ],
+     "index_s": 60.198,
+     "query_s": 5.3286,
+     "test_ranks": [
+      416
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11734",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py",
+    "django/db/models/fields/related_lookups.py",
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5,
+      94,
+      26
+     ],
+     "index_s": 60.379,
+     "query_s": 4.946,
+     "test_ranks": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11740",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/autodetector.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      312
+     ],
+     "index_s": 58.436,
+     "query_s": 5.3336,
+     "test_ranks": [
+      107
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11749",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 59.48,
+     "query_s": 5.2139,
+     "test_ranks": [
+      1164
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11790",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/forms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      215
+     ],
+     "index_s": 54.208,
+     "query_s": 4.3923,
+     "test_ranks": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11815",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/serializer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      123
+     ],
+     "index_s": 57.264,
+     "query_s": 5.7416,
+     "test_ranks": [
+      139
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11820",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      129
+     ],
+     "index_s": 56.395,
+     "query_s": 5.6842,
+     "test_ranks": [
+      238
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11848",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/http.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      50
+     ],
+     "index_s": 56.796,
+     "query_s": 4.4636,
+     "test_ranks": [
+      259
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11880",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/fields.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 59.379,
+     "query_s": 4.8993,
+     "test_ranks": [
+      56
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11885",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/utils.py",
+    "django/db/models/deletion.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      180,
+      70
+     ],
+     "index_s": 55.194,
+     "query_s": 3.8812,
+     "test_ranks": [
+      247
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11951",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      33
+     ],
+     "index_s": 55.371,
+     "query_s": 4.6055,
+     "test_ranks": [
+      780
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11964",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/enums.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      93
+     ],
+     "index_s": 55.43,
+     "query_s": 3.7504,
+     "test_ranks": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-11999",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 51.811,
+     "query_s": 5.2332,
+     "test_ranks": [
+      202
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12039",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/ddl_references.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      147
+     ],
+     "index_s": 52.805,
+     "query_s": 3.5222,
+     "test_ranks": [
+      790
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12050",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      11
+     ],
+     "index_s": 51.594,
+     "query_s": 3.9964,
+     "test_ranks": [
+      451
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12125",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/serializer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      127
+     ],
+     "index_s": 54.007,
+     "query_s": 3.7071,
+     "test_ranks": [
+      136
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12143",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      141
+     ],
+     "index_s": 51.697,
+     "query_s": 4.0841,
+     "test_ranks": [
+      212
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12155",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admindocs/utils.py",
+    "django/contrib/admindocs/views.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      220,
+      443
+     ],
+     "index_s": 49.104,
+     "query_s": 3.4901,
+     "test_ranks": [
+      823
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12193",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/widgets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      122
+     ],
+     "index_s": 47.455,
+     "query_s": 4.0364,
+     "test_ranks": [
+      1177,
+      568
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12209",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      133
+     ],
+     "index_s": 50.701,
+     "query_s": 3.8996,
+     "test_ranks": [
+      154,
+      1030
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12262",
+   "repo": "django/django",
+   "gold": [
+    "django/template/library.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 48.337,
+     "query_s": 3.7563,
+     "test_ranks": [
+      435,
+      178
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12273",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      116
+     ],
+     "index_s": 46.088,
+     "query_s": 4.5407,
+     "test_ranks": [
+      748
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12276",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/widgets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      60
+     ],
+     "index_s": 50.903,
+     "query_s": 4.6535,
+     "test_ranks": [
+      57,
+      1204
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12304",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/enums.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      89
+     ],
+     "index_s": 49.292,
+     "query_s": 3.704,
+     "test_ranks": [
+      32
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12308",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      179
+     ],
+     "index_s": 47.129,
+     "query_s": 3.7405,
+     "test_ranks": [
+      707
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12325",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py",
+    "django/db/models/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      108,
+      16
+     ],
+     "index_s": 45.328,
+     "query_s": 3.6071,
+     "test_ranks": [
+      193,
+      188,
+      184
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12406",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/related.py",
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1,
+      63
+     ],
+     "index_s": 46.075,
+     "query_s": 3.5379,
+     "test_ranks": [
+      67,
+      27,
+      109
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12419",
+   "repo": "django/django",
+   "gold": [
+    "django/conf/global_settings.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      206
+     ],
+     "index_s": 44.489,
+     "query_s": 3.6255,
+     "test_ranks": [
+      732
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12663",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      28
+     ],
+     "index_s": 43.564,
+     "query_s": 4.3678,
+     "test_ranks": [
+      214,
+      622
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12708",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/schema.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      157
+     ],
+     "index_s": 44.3,
+     "query_s": 4.7561,
+     "test_ranks": [
+      205,
+      806
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12713",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      195
+     ],
+     "index_s": 44.329,
+     "query_s": 5.2729,
+     "test_ranks": [
+      135
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12741",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/flush.py",
+    "django/db/backends/base/operations.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      548,
+      190
+     ],
+     "index_s": 44.638,
+     "query_s": 4.1201,
+     "test_ranks": [
+      537,
+      163
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12754",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/autodetector.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      290
+     ],
+     "index_s": 43.775,
+     "query_s": 4.1496,
+     "test_ranks": [
+      95
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12774",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      68
+     ],
+     "index_s": 42.93,
+     "query_s": 4.3688,
+     "test_ranks": [
+      167,
+      431
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12858",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      123
+     ],
+     "index_s": 43.24,
+     "query_s": 3.1233,
+     "test_ranks": [
+      241
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-12965",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      120
+     ],
+     "index_s": 47.206,
+     "query_s": 3.7166,
+     "test_ranks": [
+      203
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13012",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      95
+     ],
+     "index_s": 45.116,
+     "query_s": 4.678,
+     "test_ranks": [
+      613
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13023",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      20
+     ],
+     "index_s": 45.876,
+     "query_s": 4.9044,
+     "test_ranks": [
+      1224
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13028",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      24
+     ],
+     "index_s": 44.148,
+     "query_s": 4.2274,
+     "test_ranks": [
+      15,
+      68
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13033",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      96
+     ],
+     "index_s": 46.067,
+     "query_s": 4.5342,
+     "test_ranks": [
+      365,
+      321
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13089",
+   "repo": "django/django",
+   "gold": [
+    "django/core/cache/backends/db.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      98
+     ],
+     "index_s": 43.995,
+     "query_s": 4.2545,
+     "test_ranks": [
+      138
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13109",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/related.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 46.863,
+     "query_s": 4.454,
+     "test_ranks": [
+      16,
+      61,
+      222,
+      592
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13112",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/related.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      3
+     ],
+     "index_s": 48.445,
+     "query_s": 4.0765,
+     "test_ranks": [
+      292
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13121",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/operations.py",
+    "django/db/backends/mysql/operations.py",
+    "django/db/backends/sqlite3/operations.py",
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      93,
+      94,
+      90,
+      102
+     ],
+     "index_s": 46.88,
+     "query_s": 3.7736,
+     "test_ranks": [
+      815,
+      501
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13128",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      105
+     ],
+     "index_s": 45.43,
+     "query_s": 4.3501,
+     "test_ranks": [
+      489
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13158",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      23
+     ],
+     "index_s": 47.52,
+     "query_s": 3.7198,
+     "test_ranks": [
+      325
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13195",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/messages/storage/cookie.py",
+    "django/contrib/sessions/middleware.py",
+    "django/http/response.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      52,
+      280,
+      2
+     ],
+     "index_s": 46.154,
+     "query_s": 4.0835,
+     "test_ranks": [
+      623,
+      1218,
+      259
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13212",
+   "repo": "django/django",
+   "gold": [
+    "django/core/validators.py",
+    "django/forms/fields.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      49,
+      34
+     ],
+     "index_s": 47.473,
+     "query_s": 3.3874,
+     "test_ranks": [
+      650
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13279",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/sessions/backends/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      46
+     ],
+     "index_s": 47.181,
+     "query_s": 3.4145,
+     "test_ranks": [
+      364
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13297",
+   "repo": "django/django",
+   "gold": [
+    "django/views/generic/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      25
+     ],
+     "index_s": 43.85,
+     "query_s": 2.7939,
+     "test_ranks": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13315",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      90
+     ],
+     "index_s": 42.934,
+     "query_s": 2.6311,
+     "test_ranks": [
+      30,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13343",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/files.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      26
+     ],
+     "index_s": 40.08,
+     "query_s": 2.9312,
+     "test_ranks": [
+      203
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13344",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/sessions/middleware.py",
+    "django/middleware/cache.py",
+    "django/middleware/security.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      336,
+      307,
+      306
+     ],
+     "index_s": 40.515,
+     "query_s": 3.2979,
+     "test_ranks": [
+      131,
+      227,
+      373
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13346",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/json.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      82
+     ],
+     "index_s": 39.327,
+     "query_s": 3.1948,
+     "test_ranks": [
+      464
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13363",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/functions/datetime.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      301
+     ],
+     "index_s": 37.472,
+     "query_s": 3.1802,
+     "test_ranks": [
+      279
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13401",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5
+     ],
+     "index_s": 36.301,
+     "query_s": 3.4462,
+     "test_ranks": [
+      192
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13406",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 34.004,
+     "query_s": 2.8827,
+     "test_ranks": [
+      590
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13410",
+   "repo": "django/django",
+   "gold": [
+    "django/core/files/locks.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 32.98,
+     "query_s": 2.9103,
+     "test_ranks": [
+      128
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13417",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      32
+     ],
+     "index_s": 33.103,
+     "query_s": 2.7235,
+     "test_ranks": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13449",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      181
+     ],
+     "index_s": 31.094,
+     "query_s": 2.6751,
+     "test_ranks": [
+      838,
+      649
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13512",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/utils.py",
+    "django/forms/fields.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      173,
+      14
+     ],
+     "index_s": 31.028,
+     "query_s": 2.5267,
+     "test_ranks": [
+      636,
+      124
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13513",
+   "repo": "django/django",
+   "gold": [
+    "django/views/debug.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      143
+     ],
+     "index_s": 31.351,
+     "query_s": 3.3077,
+     "test_ranks": [
+      330
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13516",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 31.724,
+     "query_s": 3.9018,
+     "test_ranks": [
+      411
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13551",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/tokens.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 30.371,
+     "query_s": 3.4377,
+     "test_ranks": [
+      1375,
+      328,
+      429,
+      121
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13568",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/checks.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      618
+     ],
+     "index_s": 30.293,
+     "query_s": 3.0925,
+     "test_ranks": [
+      378
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13569",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/functions/math.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      450
+     ],
+     "index_s": 30.547,
+     "query_s": 3.0206,
+     "test_ranks": [
+      418
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13590",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      25
+     ],
+     "index_s": 32.391,
+     "query_s": 2.944,
+     "test_ranks": [
+      490
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13658",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      48
+     ],
+     "index_s": 31.996,
+     "query_s": 2.8002,
+     "test_ranks": [
+      187
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13670",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/dateformat.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 32.124,
+     "query_s": 2.8063,
+     "test_ranks": [
+      378
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13741",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/forms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      199
+     ],
+     "index_s": 32.689,
+     "query_s": 2.9449,
+     "test_ranks": [
+      141
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13786",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5
+     ],
+     "index_s": 34.05,
+     "query_s": 3.0412,
+     "test_ranks": [
+      498
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13794",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/functional.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 32.161,
+     "query_s": 3.9252,
+     "test_ranks": [
+      1014,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13807",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/sqlite3/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      97
+     ],
+     "index_s": 32.191,
+     "query_s": 3.2328,
+     "test_ranks": [
+      214,
+      220
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13809",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/runserver.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      389
+     ],
+     "index_s": 33.267,
+     "query_s": 4.2041,
+     "test_ranks": [
+      232,
+      76
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13810",
+   "repo": "django/django",
+   "gold": [
+    "django/core/handlers/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      169
+     ],
+     "index_s": 32.754,
+     "query_s": 4.6615,
+     "test_ranks": [
+      100
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13820",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/loader.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      84
+     ],
+     "index_s": 33.876,
+     "query_s": 4.1532,
+     "test_ranks": [
+      524
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13821",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/sqlite3/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      171
+     ],
+     "index_s": 36.784,
+     "query_s": 4.6631,
+     "test_ranks": [
+      803
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13837",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/autoreload.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      144
+     ],
+     "index_s": 37.465,
+     "query_s": 3.6166,
+     "test_ranks": [
+      77
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13925",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      113
+     ],
+     "index_s": 38.21,
+     "query_s": 3.5762,
+     "test_ranks": [
+      359
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13933",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      81
+     ],
+     "index_s": 37.783,
+     "query_s": 3.6026,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-13964",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      122
+     ],
+     "index_s": 39.523,
+     "query_s": 3.7314,
+     "test_ranks": [
+      218,
+      597
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14007",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      93
+     ],
+     "index_s": 37.846,
+     "query_s": 4.5441,
+     "test_ranks": [
+      23,
+      706,
+      435
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14011",
+   "repo": "django/django",
+   "gold": [
+    "django/core/servers/basehttp.py",
+    "django/db/backends/sqlite3/features.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      87,
+      598
+     ],
+     "index_s": 39.571,
+     "query_s": 3.5125,
+     "test_ranks": [
+      3,
+      53
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14017",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query_utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      48
+     ],
+     "index_s": 38.709,
+     "query_s": 3.8735,
+     "test_ranks": [
+      630
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14034",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/boundfield.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      169
+     ],
+     "index_s": 40.604,
+     "query_s": 3.2159,
+     "test_ranks": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14053",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/staticfiles/storage.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      121
+     ],
+     "index_s": 41.389,
+     "query_s": 4.5149,
+     "test_ranks": [
+      91
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14089",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/datastructures.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      21
+     ],
+     "index_s": 40.539,
+     "query_s": 3.7188,
+     "test_ranks": [
+      470
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14122",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      170
+     ],
+     "index_s": 38.403,
+     "query_s": 3.4394,
+     "test_ranks": [
+      288
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14140",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query_utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      54
+     ],
+     "index_s": 41.682,
+     "query_s": 2.9109,
+     "test_ranks": [
+      630,
+      1067,
+      564
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14155",
+   "repo": "django/django",
+   "gold": [
+    "django/urls/resolvers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      62
+     ],
+     "index_s": 40.564,
+     "query_s": 3.9001,
+     "test_ranks": [
+      211
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14170",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/operations.py",
+    "django/db/models/lookups.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      99,
+      220
+     ],
+     "index_s": 43.156,
+     "query_s": 3.9131,
+     "test_ranks": [
+      310
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14238",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      3
+     ],
+     "index_s": 41.742,
+     "query_s": 3.9228,
+     "test_ranks": [
+      877,
+      265
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14311",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/autoreload.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      309
+     ],
+     "index_s": 41.4,
+     "query_s": 4.7462,
+     "test_ranks": [
+      78
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14315",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/client.py",
+    "django/db/backends/postgresql/client.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      121,
+      117
+     ],
+     "index_s": 42.211,
+     "query_s": 4.868,
+     "test_ranks": [
+      749,
+      62
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14349",
+   "repo": "django/django",
+   "gold": [
+    "django/core/validators.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      29
+     ],
+     "index_s": 44.895,
+     "query_s": 3.5098,
+     "test_ranks": [
+      858
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14351",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/lookups.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      214
+     ],
+     "index_s": 40.733,
+     "query_s": 3.3295,
+     "test_ranks": [
+      475
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14373",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/dateformat.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 43.61,
+     "query_s": 3.4557,
+     "test_ranks": [
+      365
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14376",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/mysql/base.py",
+    "django/db/backends/mysql/client.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      263,
+      424
+     ],
+     "index_s": 40.612,
+     "query_s": 4.3018,
+     "test_ranks": [
+      186
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14404",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/sites.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      111
+     ],
+     "index_s": 43.221,
+     "query_s": 4.6166,
+     "test_ranks": [
+      239
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14434",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/schema.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      85
+     ],
+     "index_s": 43.027,
+     "query_s": 4.0852,
+     "test_ranks": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14493",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/staticfiles/storage.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      101
+     ],
+     "index_s": 42.35,
+     "query_s": 4.6142,
+     "test_ranks": [
+      150,
+      90
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14500",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/executor.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      100
+     ],
+     "index_s": 44.863,
+     "query_s": 4.6436,
+     "test_ranks": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14534",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/boundfield.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      21
+     ],
+     "index_s": 43.999,
+     "query_s": 3.7884,
+     "test_ranks": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14539",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/html.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      31
+     ],
+     "index_s": 42.107,
+     "query_s": 4.4731,
+     "test_ranks": [
+      166
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14559",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 40.949,
+     "query_s": 3.7516,
+     "test_ranks": [
+      464
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14580",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/serializer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      130
+     ],
+     "index_s": 42.345,
+     "query_s": 4.2795,
+     "test_ranks": [
+      163
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14608",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/formsets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      74
+     ],
+     "index_s": 43.849,
+     "query_s": 3.5539,
+     "test_ranks": [
+      211,
+      31
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14631",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/boundfield.py",
+    "django/forms/forms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      32,
+      76
+     ],
+     "index_s": 42.576,
+     "query_s": 3.4226,
+     "test_ranks": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14672",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/reverse_related.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      99
+     ],
+     "index_s": 42.695,
+     "query_s": 4.0779,
+     "test_ranks": [
+      251,
+      400,
+      628
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14725",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      52
+     ],
+     "index_s": 44.642,
+     "query_s": 3.3809,
+     "test_ranks": [
+      45
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14752",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/views/autocomplete.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      52
+     ],
+     "index_s": 44.374,
+     "query_s": 3.4298,
+     "test_ranks": [
+      34
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14765",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/state.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      47
+     ],
+     "index_s": 44.692,
+     "query_s": 5.1193,
+     "test_ranks": [
+      279
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14771",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/autoreload.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      131
+     ],
+     "index_s": 41.276,
+     "query_s": 4.1916,
+     "test_ranks": [
+      82
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14787",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/decorators.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      26
+     ],
+     "index_s": 43.897,
+     "query_s": 4.2625,
+     "test_ranks": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14792",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/timezone.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      6
+     ],
+     "index_s": 43.945,
+     "query_s": 4.7089,
+     "test_ranks": [
+      890
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14855",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/helpers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      215
+     ],
+     "index_s": 43.042,
+     "query_s": 4.0907,
+     "test_ranks": [
+      218,
+      168
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14915",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      140
+     ],
+     "index_s": 41.444,
+     "query_s": 4.1583,
+     "test_ranks": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-14999",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      54
+     ],
+     "index_s": 44.659,
+     "query_s": 3.9933,
+     "test_ranks": [
+      967
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15022",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      133
+     ],
+     "index_s": 43.795,
+     "query_s": 3.3818,
+     "test_ranks": [
+      146,
+      170
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15037",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/inspectdb.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      52
+     ],
+     "index_s": 43.448,
+     "query_s": 3.903,
+     "test_ranks": [
+      463,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15098",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/translation/trans_real.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      34
+     ],
+     "index_s": 44.432,
+     "query_s": 4.3231,
+     "test_ranks": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15103",
+   "repo": "django/django",
+   "gold": [
+    "django/template/defaultfilters.py",
+    "django/utils/html.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      17,
+      46
+     ],
+     "index_s": 44.1,
+     "query_s": 4.2408,
+     "test_ranks": [
+      995,
+      415
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15104",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/autodetector.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      198
+     ],
+     "index_s": 45.603,
+     "query_s": 5.7434,
+     "test_ranks": [
+      73
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15127",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/messages/apps.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      142
+     ],
+     "index_s": 42.897,
+     "query_s": 3.7813,
+     "test_ranks": [
+      167,
+      940
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15128",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 43.282,
+     "query_s": 5.9579,
+     "test_ranks": [
+      117,
+      58
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15161",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      166
+     ],
+     "index_s": 42.997,
+     "query_s": 4.0919,
+     "test_ranks": [
+      629,
+      150
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15252",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/executor.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      281
+     ],
+     "index_s": 42.145,
+     "query_s": 4.9115,
+     "test_ranks": [
+      784,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15268",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 42.167,
+     "query_s": 5.1872,
+     "test_ranks": [
+      112
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15277",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      3
+     ],
+     "index_s": 46.836,
+     "query_s": 5.6493,
+     "test_ranks": [
+      668
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15278",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/sqlite3/schema.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      249
+     ],
+     "index_s": 43.386,
+     "query_s": 5.4629,
+     "test_ranks": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15280",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/related_descriptors.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      98
+     ],
+     "index_s": 45.534,
+     "query_s": 4.3344,
+     "test_ranks": [
+      428
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15315",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 46.202,
+     "query_s": 3.9315,
+     "test_ranks": [
+      166
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15368",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      47
+     ],
+     "index_s": 48.674,
+     "query_s": 4.4664,
+     "test_ranks": [
+      471
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15375",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/aggregates.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      307
+     ],
+     "index_s": 54.561,
+     "query_s": 7.1395,
+     "test_ranks": [
+      338
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15380",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/autodetector.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      193
+     ],
+     "index_s": 55.102,
+     "query_s": 5.3752,
+     "test_ranks": [
+      69
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15382",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      195
+     ],
+     "index_s": 53.444,
+     "query_s": 4.0947,
+     "test_ranks": [
+      503
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15467",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      144
+     ],
+     "index_s": 55.72,
+     "query_s": 5.3847,
+     "test_ranks": [
+      153
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15499",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      37
+     ],
+     "index_s": 57.908,
+     "query_s": 5.5315,
+     "test_ranks": [
+      387
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15503",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/json.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      36
+     ],
+     "index_s": 65.351,
+     "query_s": 5.141,
+     "test_ranks": [
+      567
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15525",
+   "repo": "django/django",
+   "gold": [
+    "django/core/serializers/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      183
+     ],
+     "index_s": 57.548,
+     "query_s": 5.8232,
+     "test_ranks": [
+      1160,
+      188,
+      959
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15554",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      3
+     ],
+     "index_s": 60.436,
+     "query_s": 5.1808,
+     "test_ranks": [
+      631
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15561",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/schema.py",
+    "django/db/models/fields/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      125,
+      21
+     ],
+     "index_s": 66.394,
+     "query_s": 5.1735,
+     "test_ranks": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15563",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/compiler.py",
+    "django/db/models/sql/subqueries.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      131,
+      308
+     ],
+     "index_s": 66.218,
+     "query_s": 4.425,
+     "test_ranks": [
+      785
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15569",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query_utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 72.249,
+     "query_s": 3.4065,
+     "test_ranks": [
+      149,
+      530,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15572",
+   "repo": "django/django",
+   "gold": [
+    "django/template/autoreload.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      424
+     ],
+     "index_s": 69.933,
+     "query_s": 5.4464,
+     "test_ranks": [
+      1268
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15629",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/schema.py",
+    "django/db/backends/oracle/features.py",
+    "django/db/backends/sqlite3/schema.py",
+    "django/db/models/fields/related.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      212,
+      600,
+      364,
+      1
+     ],
+     "index_s": 65.975,
+     "query_s": 6.3483,
+     "test_ranks": [
+      226,
+      1010
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15695",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      45
+     ],
+     "index_s": 68.404,
+     "query_s": 7.6789,
+     "test_ranks": [
+      959
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15731",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/manager.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      20
+     ],
+     "index_s": 69.079,
+     "query_s": 6.4374,
+     "test_ranks": [
+      609
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15732",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/base/schema.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      152
+     ],
+     "index_s": 69.451,
+     "query_s": 5.6427,
+     "test_ranks": [
+      980
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15741",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/formats.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5
+     ],
+     "index_s": 66.459,
+     "query_s": 6.6362,
+     "test_ranks": [
+      7,
+      1090
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15814",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      32
+     ],
+     "index_s": 73.573,
+     "query_s": 5.6719,
+     "test_ranks": [
+      616
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15851",
+   "repo": "django/django",
+   "gold": [
+    "django/db/backends/postgresql/client.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14
+     ],
+     "index_s": 70.244,
+     "query_s": 6.039,
+     "test_ranks": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15863",
+   "repo": "django/django",
+   "gold": [
+    "django/template/defaultfilters.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      20
+     ],
+     "index_s": 67.612,
+     "query_s": 3.9395,
+     "test_ranks": [
+      96
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15916",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      83
+     ],
+     "index_s": 71.414,
+     "query_s": 4.4978,
+     "test_ranks": [
+      127
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15930",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      90
+     ],
+     "index_s": 68.659,
+     "query_s": 5.479,
+     "test_ranks": [
+      544
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15957",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/related_descriptors.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      90
+     ],
+     "index_s": 67.64,
+     "query_s": 4.3825,
+     "test_ranks": [
+      44
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15973",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/autodetector.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      195
+     ],
+     "index_s": 65.984,
+     "query_s": 4.7552,
+     "test_ranks": [
+      69
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-15987",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/loaddata.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      37
+     ],
+     "index_s": 67.274,
+     "query_s": 5.0469,
+     "test_ranks": [
+      951
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16032",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/related_lookups.py",
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      183,
+      32
+     ],
+     "index_s": 64.012,
+     "query_s": 4.6378,
+     "test_ranks": [
+      491
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16082",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      51
+     ],
+     "index_s": 63.416,
+     "query_s": 4.4888,
+     "test_ranks": [
+      477
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16100",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      63
+     ],
+     "index_s": 59.85,
+     "query_s": 4.7402,
+     "test_ranks": [
+      182
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16116",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/makemigrations.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      466
+     ],
+     "index_s": 56.336,
+     "query_s": 5.3775,
+     "test_ranks": [
+      534
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16136",
+   "repo": "django/django",
+   "gold": [
+    "django/views/generic/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      24
+     ],
+     "index_s": 53.321,
+     "query_s": 5.0268,
+     "test_ranks": [
+      64
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16139",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/forms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      285
+     ],
+     "index_s": 54.725,
+     "query_s": 4.3704,
+     "test_ranks": [
+      117
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16145",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/runserver.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 58.257,
+     "query_s": 6.9296,
+     "test_ranks": [
+      174
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16255",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/sitemaps/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      62
+     ],
+     "index_s": 51.315,
+     "query_s": 4.9017,
+     "test_ranks": [
+      1096,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16256",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/contenttypes/fields.py",
+    "django/db/models/fields/related_descriptors.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      32,
+      33
+     ],
+     "index_s": 60.207,
+     "query_s": 5.7335,
+     "test_ranks": [
+      454,
+      524
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16263",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/expressions.py",
+    "django/db/models/query_utils.py",
+    "django/db/models/sql/query.py",
+    "django/db/models/sql/where.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      76,
+      156,
+      7,
+      74
+     ],
+     "index_s": 56.158,
+     "query_s": 16.0653,
+     "test_ranks": [
+      250
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16315",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/query.py",
+    "django/db/models/sql/compiler.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      52,
+      145
+     ],
+     "index_s": 55.914,
+     "query_s": 10.334,
+     "test_ranks": [
+      341,
+      853
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16333",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/forms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      207
+     ],
+     "index_s": 54.941,
+     "query_s": 13.1479,
+     "test_ranks": [
+      142
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16429",
+   "repo": "django/django",
+   "gold": [
+    "django/utils/timesince.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      140
+     ],
+     "index_s": 55.078,
+     "query_s": 12.5763,
+     "test_ranks": [
+      148
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16454",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 62.618,
+     "query_s": 9.0306,
+     "test_ranks": [
+      415
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16485",
+   "repo": "django/django",
+   "gold": [
+    "django/template/defaultfilters.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 63.016,
+     "query_s": 8.738,
+     "test_ranks": [
+      87
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16493",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/files.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      35
+     ],
+     "index_s": 75.081,
+     "query_s": 12.7641,
+     "test_ranks": [
+      206,
+      57
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16502",
+   "repo": "django/django",
+   "gold": [
+    "django/core/servers/basehttp.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      136
+     ],
+     "index_s": 69.911,
+     "query_s": 12.6575,
+     "test_ranks": [
+      91
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16527",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/templatetags/admin_modify.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      654
+     ],
+     "index_s": 73.201,
+     "query_s": 10.1702,
+     "test_ranks": [
+      667
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16560",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/postgres/constraints.py",
+    "django/db/models/constraints.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      282,
+      54
+     ],
+     "index_s": 91.443,
+     "query_s": 10.9059,
+     "test_ranks": [
+      195,
+      268
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16569",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/formsets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      30
+     ],
+     "index_s": 86.96,
+     "query_s": 6.6715,
+     "test_ranks": [
+      61
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16595",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/fields.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 88.944,
+     "query_s": 15.8824,
+     "test_ranks": [
+      439
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16612",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/sites.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      13
+     ],
+     "index_s": 93.276,
+     "query_s": 14.9711,
+     "test_ranks": [
+      238
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16631",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/auth/__init__.py",
+    "django/contrib/auth/base_user.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      204,
+      95
+     ],
+     "index_s": 92.935,
+     "query_s": 11.3865,
+     "test_ranks": [
+      1254
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16642",
+   "repo": "django/django",
+   "gold": [
+    "django/http/response.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      51
+     ],
+     "index_s": 109.624,
+     "query_s": 10.2355,
+     "test_ranks": [
+      50
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16661",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      105
+     ],
+     "index_s": 99.708,
+     "query_s": 13.0196,
+     "test_ranks": [
+      132
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16662",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/writer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      224
+     ],
+     "index_s": 118.884,
+     "query_s": 19.8157,
+     "test_ranks": [
+      181
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16667",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/widgets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      28
+     ],
+     "index_s": 118.839,
+     "query_s": 12.0382,
+     "test_ranks": [
+      1022,
+      547
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16801",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/fields/files.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      75
+     ],
+     "index_s": 122.531,
+     "query_s": 11.815,
+     "test_ranks": [
+      411
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16819",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/operations/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      29
+     ],
+     "index_s": 120.894,
+     "query_s": 9.0576,
+     "test_ranks": [
+      366
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16877",
+   "repo": "django/django",
+   "gold": [
+    "django/template/defaultfilters.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 107.135,
+     "query_s": 16.2194
+    }
+   }
+  },
+  {
+   "id": "django__django-16899",
+   "repo": "django/django",
+   "gold": [
+    "django/contrib/admin/checks.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      110
+     ],
+     "index_s": 109.787,
+     "query_s": 7.7041,
+     "test_ranks": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16901",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/where.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      195
+     ],
+     "index_s": 108.207,
+     "query_s": 13.3726,
+     "test_ranks": [
+      626
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16938",
+   "repo": "django/django",
+   "gold": [
+    "django/core/serializers/python.py",
+    "django/core/serializers/xml_serializer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      327,
+      204
+     ],
+     "index_s": 110.096,
+     "query_s": 10.6363,
+     "test_ranks": [
+      28,
+      148,
+      144,
+      782,
+      1,
+      48
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-16950",
+   "repo": "django/django",
+   "gold": [
+    "django/forms/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      151
+     ],
+     "index_s": 105.282,
+     "query_s": 12.01,
+     "test_ranks": [
+      1112
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-17029",
+   "repo": "django/django",
+   "gold": [
+    "django/apps/registry.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5
+     ],
+     "index_s": 108.951,
+     "query_s": 15.189,
+     "test_ranks": [
+      143
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-17084",
+   "repo": "django/django",
+   "gold": [
+    "django/db/models/sql/query.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      27
+     ],
+     "index_s": 105.367,
+     "query_s": 13.7673,
+     "test_ranks": [
+      315
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-17087",
+   "repo": "django/django",
+   "gold": [
+    "django/db/migrations/serializer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      238
+     ],
+     "index_s": 117.096,
+     "query_s": 12.5956,
+     "test_ranks": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-7530",
+   "repo": "django/django",
+   "gold": [
+    "django/core/management/commands/makemigrations.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      484
+     ],
+     "index_s": 87.063,
+     "query_s": 7.7642,
+     "test_ranks": [
+      329
+     ]
+    }
+   }
+  },
+  {
+   "id": "django__django-9296",
+   "repo": "django/django",
+   "gold": [
+    "django/core/paginator.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 98.501,
+     "query_s": 10.6521,
+     "test_ranks": [
+      271
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-13989",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_axes.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      75
+     ],
+     "index_s": 109.525,
+     "query_s": 4.8378,
+     "test_ranks": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-14623",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_base.py",
+    "lib/matplotlib/ticker.py",
+    "lib/mpl_toolkits/mplot3d/axes3d.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1,
+      81,
+      9
+     ],
+     "index_s": 111.183,
+     "query_s": 9.0761,
+     "test_ranks": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-20488",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/image.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      82
+     ],
+     "index_s": 88.988,
+     "query_s": 6.3858,
+     "test_ranks": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-20676",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/widgets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      47
+     ],
+     "index_s": 91.417,
+     "query_s": 8.1377,
+     "test_ranks": [
+      49
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-20826",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axis.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      60
+     ],
+     "index_s": 106.275,
+     "query_s": 4.6152,
+     "test_ranks": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-20859",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/legend.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      51
+     ],
+     "index_s": 105.222,
+     "query_s": 6.4918,
+     "test_ranks": [
+      105
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-21568",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/dates.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      130
+     ],
+     "index_s": 100.551,
+     "query_s": 5.6196,
+     "test_ranks": [
+      36
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-22719",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/category.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      207
+     ],
+     "index_s": 96.303,
+     "query_s": 2.9698,
+     "test_ranks": [
+      30
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-22865",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/colorbar.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      76
+     ],
+     "index_s": 96.447,
+     "query_s": 3.7822,
+     "test_ranks": [
+      88
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-22871",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/dates.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      26
+     ],
+     "index_s": 97.964,
+     "query_s": 9.3919,
+     "test_ranks": [
+      58
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-23299",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      3
+     ],
+     "index_s": 91.765,
+     "query_s": 4.7319,
+     "test_ranks": [
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-23314",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/mpl_toolkits/mplot3d/axes3d.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      60
+     ],
+     "index_s": 79.36,
+     "query_s": 2.961,
+     "test_ranks": [
+      23,
+      68
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-23412",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/patches.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 89.529,
+     "query_s": 5.0036,
+     "test_ranks": [
+      104
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-23476",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/figure.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      30
+     ],
+     "index_s": 87.592,
+     "query_s": 6.4883,
+     "test_ranks": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24026",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/stackplot.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      242
+     ],
+     "index_s": 91.091,
+     "query_s": 7.3386,
+     "test_ranks": [
+      24
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24149",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_axes.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      39
+     ],
+     "index_s": 92.771,
+     "query_s": 5.8265,
+     "test_ranks": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24177",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      31
+     ],
+     "index_s": 87.172,
+     "query_s": 5.0194,
+     "test_ranks": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24570",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/offsetbox.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      54
+     ],
+     "index_s": 86.576,
+     "query_s": 4.5732,
+     "test_ranks": [
+      103
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24627",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5
+     ],
+     "index_s": 85.876,
+     "query_s": 5.252,
+     "test_ranks": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24637",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/offsetbox.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      33
+     ],
+     "index_s": 79.56,
+     "query_s": 4.6865,
+     "test_ranks": [
+      66
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24870",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/contour.py",
+    "lib/matplotlib/tri/_tricontour.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      87,
+      346
+     ],
+     "index_s": 83.113,
+     "query_s": 5.8075,
+     "test_ranks": [
+      92
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-24970",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/colors.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      50
+     ],
+     "index_s": 79.225,
+     "query_s": 2.6099,
+     "test_ranks": [
+      74
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25122",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/mlab.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      167
+     ],
+     "index_s": 83.737,
+     "query_s": 4.0647,
+     "test_ranks": [
+      57
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25287",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axis.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      80
+     ],
+     "index_s": 77.761,
+     "query_s": 4.7706,
+     "test_ranks": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25311",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/offsetbox.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      53
+     ],
+     "index_s": 77.388,
+     "query_s": 4.9893,
+     "test_ranks": [
+      49
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25332",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/cbook.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 72.971,
+     "query_s": 5.4708,
+     "test_ranks": [
+      49
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25479",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/cm.py",
+    "lib/matplotlib/colors.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18,
+      12
+     ],
+     "index_s": 82.848,
+     "query_s": 3.078,
+     "test_ranks": [
+      80
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25775",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/backends/backend_agg.py",
+    "lib/matplotlib/backends/backend_cairo.py",
+    "lib/matplotlib/text.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      7,
+      2,
+      49
+     ],
+     "index_s": 76.785,
+     "query_s": 2.8466,
+     "test_ranks": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-25960",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/figure.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19
+     ],
+     "index_s": 74.673,
+     "query_s": 3.5897,
+     "test_ranks": [
+      43
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-26113",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_axes.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      73
+     ],
+     "index_s": 74.559,
+     "query_s": 2.8908,
+     "test_ranks": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-26208",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/axes/_base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      40
+     ],
+     "index_s": 73.003,
+     "query_s": 3.0703,
+     "test_ranks": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-26291",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/mpl_toolkits/axes_grid1/inset_locator.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      40
+     ],
+     "index_s": 69.271,
+     "query_s": 3.234,
+     "test_ranks": [
+      113
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-26342",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/collections.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 70.057,
+     "query_s": 2.2543,
+     "test_ranks": [
+      83
+     ]
+    }
+   }
+  },
+  {
+   "id": "matplotlib__matplotlib-26466",
+   "repo": "matplotlib/matplotlib",
+   "gold": [
+    "lib/matplotlib/text.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      63
+     ],
+     "index_s": 69.134,
+     "query_s": 2.6923,
+     "test_ranks": [
+      28
+     ]
+    }
+   }
+  },
+  {
+   "id": "mwaskom__seaborn-3069",
+   "repo": "mwaskom/seaborn",
+   "gold": [
+    "seaborn/_core/plot.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      24
+     ],
+     "index_s": 6.403,
+     "query_s": 0.2827,
+     "test_ranks": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "mwaskom__seaborn-3187",
+   "repo": "mwaskom/seaborn",
+   "gold": [
+    "seaborn/_core/scales.py",
+    "seaborn/utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9,
+      14
+     ],
+     "index_s": 7.16,
+     "query_s": 0.8594,
+     "test_ranks": [
+      2,
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "pallets__flask-5014",
+   "repo": "pallets/flask",
+   "gold": [
+    "src/flask/blueprints.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 1.504,
+     "query_s": 0.0891,
+     "test_ranks": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-1142",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      34
+     ],
+     "index_s": 2.391,
+     "query_s": 0.0501,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-1724",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/sessions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      17
+     ],
+     "index_s": 2.419,
+     "query_s": 0.0826,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-1766",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/auth.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 2.837,
+     "query_s": 0.1257,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-1921",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/sessions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19
+     ],
+     "index_s": 1.722,
+     "query_s": 0.1512,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-2317",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/sessions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      22
+     ],
+     "index_s": 3.549,
+     "query_s": 0.0774,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-2931",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      34
+     ],
+     "index_s": 3.722,
+     "query_s": 0.3777,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-5414",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/models.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 2.804,
+     "query_s": 0.1066,
+     "test_ranks": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "psf__requests-6028",
+   "repo": "psf/requests",
+   "gold": [
+    "requests/utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 1.603,
+     "query_s": 0.0837,
+     "test_ranks": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-2905",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/variable.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 8.959,
+     "query_s": 0.6295,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-3095",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/indexing.py",
+    "xarray/core/variable.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      11,
+      2
+     ],
+     "index_s": 6.447,
+     "query_s": 0.2505,
+     "test_ranks": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-3151",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/combine.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      30
+     ],
+     "index_s": 6.845,
+     "query_s": 0.694,
+     "test_ranks": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-3305",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataset.py",
+    "xarray/core/variable.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19,
+      2
+     ],
+     "index_s": 5.742,
+     "query_s": 2.1648,
+     "test_ranks": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-3677",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataset.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      8
+     ],
+     "index_s": 7.63,
+     "query_s": 0.5504,
+     "test_ranks": [
+      43
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-3993",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataarray.py",
+    "xarray/core/dataset.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1,
+      11
+     ],
+     "index_s": 5.962,
+     "query_s": 1.0255,
+     "test_ranks": [
+      8,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4075",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/weighted.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      42
+     ],
+     "index_s": 5.098,
+     "query_s": 1.6671,
+     "test_ranks": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4094",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataarray.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 4.964,
+     "query_s": 1.533,
+     "test_ranks": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4356",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/nanops.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      68
+     ],
+     "index_s": 5.242,
+     "query_s": 0.5155,
+     "test_ranks": [
+      28
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4629",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/merge.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      21
+     ],
+     "index_s": 7.664,
+     "query_s": 2.5831,
+     "test_ranks": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4687",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/computation.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 7.75,
+     "query_s": 1.8026,
+     "test_ranks": [
+      6,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4695",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataarray.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 7.032,
+     "query_s": 0.5828,
+     "test_ranks": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-4966",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/coding/variables.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      34
+     ],
+     "index_s": 8.353,
+     "query_s": 0.7289,
+     "test_ranks": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-6461",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/computation.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 9.618,
+     "query_s": 0.6964,
+     "test_ranks": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-6599",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/computation.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 9.515,
+     "query_s": 0.7424,
+     "test_ranks": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-6721",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/common.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      12
+     ],
+     "index_s": 8.936,
+     "query_s": 0.9147,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-6744",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/rolling.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      6
+     ],
+     "index_s": 8.045,
+     "query_s": 0.3385,
+     "test_ranks": [
+      52
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-6938",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataset.py",
+    "xarray/core/variable.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10,
+      7
+     ],
+     "index_s": 8.658,
+     "query_s": 0.8296,
+     "test_ranks": [
+      31
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-6992",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/dataset.py",
+    "xarray/core/indexes.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9,
+      4
+     ],
+     "index_s": 9.571,
+     "query_s": 0.3503,
+     "test_ranks": [
+      36,
+      21,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-7229",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/computation.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14
+     ],
+     "index_s": 8.855,
+     "query_s": 0.7351,
+     "test_ranks": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-7233",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/rolling.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      46
+     ],
+     "index_s": 9.791,
+     "query_s": 1.3363,
+     "test_ranks": [
+      50
+     ]
+    }
+   }
+  },
+  {
+   "id": "pydata__xarray-7393",
+   "repo": "pydata/xarray",
+   "gold": [
+    "xarray/core/indexing.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 10.907,
+     "query_s": 0.4059,
+     "test_ranks": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-4551",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/pyreverse/diagrams.py",
+    "pylint/pyreverse/inspector.py",
+    "pylint/pyreverse/utils.py",
+    "pylint/pyreverse/writer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      47,
+      24,
+      42,
+      30
+     ],
+     "index_s": 26.324,
+     "query_s": 1.5425,
+     "test_ranks": [
+      92
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-4604",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/checkers/variables.py",
+    "pylint/constants.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      64,
+      95
+     ],
+     "index_s": 26.05,
+     "query_s": 1.7115,
+     "test_ranks": [
+      443
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-4661",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/config/__init__.py",
+    "setup.cfg"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      36,
+      null
+     ],
+     "index_s": 28.066,
+     "query_s": 1.0983,
+     "test_ranks": [
+      167
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-4970",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/checkers/similar.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      24
+     ],
+     "index_s": 27.24,
+     "query_s": 0.9516,
+     "test_ranks": [
+      480
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-6386",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/config/argument.py",
+    "pylint/config/arguments_manager.py",
+    "pylint/config/utils.py",
+    "pylint/lint/base_options.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      102,
+      19,
+      180,
+      202
+     ],
+     "index_s": 38.782,
+     "query_s": 0.8623,
+     "test_ranks": [
+      629
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-6528",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/lint/expand_modules.py",
+    "pylint/lint/pylinter.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14,
+      6
+     ],
+     "index_s": 40.099,
+     "query_s": 0.8107,
+     "test_ranks": [
+      178,
+      158
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-6903",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/lint/run.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      89
+     ],
+     "index_s": 44.949,
+     "query_s": 1.2842,
+     "test_ranks": [
+      539
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-7080",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/lint/expand_modules.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      17
+     ],
+     "index_s": 44.843,
+     "query_s": 0.9183,
+     "test_ranks": [
+      152
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-7277",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      56
+     ],
+     "index_s": 42.997,
+     "query_s": 1.0026,
+     "test_ranks": [
+      123
+     ]
+    }
+   }
+  },
+  {
+   "id": "pylint-dev__pylint-8898",
+   "repo": "pylint-dev/pylint",
+   "gold": [
+    "pylint/config/argument.py",
+    "pylint/utils/__init__.py",
+    "pylint/utils/utils.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      233,
+      803,
+      20
+     ],
+     "index_s": 46.701,
+     "query_s": 1.6293,
+     "test_ranks": [
+      483
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-10051",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/logging.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      12
+     ],
+     "index_s": 8.719,
+     "query_s": 0.9144,
+     "test_ranks": [
+      95
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-10081",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/unittest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      12
+     ],
+     "index_s": 9.202,
+     "query_s": 0.5162,
+     "test_ranks": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-10356",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/mark/structures.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5
+     ],
+     "index_s": 8.232,
+     "query_s": 0.2722,
+     "test_ranks": [
+      79
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-5262",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/capture.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 7.406,
+     "query_s": 0.1485,
+     "test_ranks": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-5631",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/compat.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 6.488,
+     "query_s": 0.2478,
+     "test_ranks": [
+      56
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-5787",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/reports.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      44
+     ],
+     "index_s": 6.792,
+     "query_s": 0.2451,
+     "test_ranks": [
+      52,
+      11,
+      66,
+      111
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-5809",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/pastebin.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      33
+     ],
+     "index_s": 7.032,
+     "query_s": 0.4489,
+     "test_ranks": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-5840",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/config/__init__.py",
+    "src/_pytest/pathlib.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19,
+      25
+     ],
+     "index_s": 6.47,
+     "query_s": 0.2145,
+     "test_ranks": [
+      50
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-6197",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14
+     ],
+     "index_s": 5.612,
+     "query_s": 0.229,
+     "test_ranks": [
+      61,
+      101
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-6202",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      12
+     ],
+     "index_s": 4.879,
+     "query_s": 0.2573,
+     "test_ranks": [
+      39
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7205",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/setuponly.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 4.939,
+     "query_s": 0.1843,
+     "test_ranks": [
+      101
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7236",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/unittest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      33
+     ],
+     "index_s": 5.117,
+     "query_s": 0.3184,
+     "test_ranks": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7324",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/mark/expression.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 4.649,
+     "query_s": 0.2668,
+     "test_ranks": [
+      58
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7432",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/skipping.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      40
+     ],
+     "index_s": 5.004,
+     "query_s": 0.4248,
+     "test_ranks": [
+      103
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7490",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/skipping.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      43
+     ],
+     "index_s": 4.226,
+     "query_s": 0.2153,
+     "test_ranks": [
+      103
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7521",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/capture.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      7
+     ],
+     "index_s": 3.992,
+     "query_s": 0.2833,
+     "test_ranks": [
+      36
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7571",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/logging.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 3.917,
+     "query_s": 0.235,
+     "test_ranks": [
+      77
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-7982",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/pathlib.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      25
+     ],
+     "index_s": 5.163,
+     "query_s": 0.307,
+     "test_ranks": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "pytest-dev__pytest-8399",
+   "repo": "pytest-dev/pytest",
+   "gold": [
+    "src/_pytest/python.py",
+    "src/_pytest/unittest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      5,
+      4
+     ],
+     "index_s": 5.21,
+     "query_s": 0.1919,
+     "test_ranks": [
+      93,
+      43
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-10297",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/linear_model/ridge.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      76
+     ],
+     "index_s": 18.805,
+     "query_s": 1.3957,
+     "test_ranks": [
+      30
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-10844",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/metrics/cluster/supervised.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      66
+     ],
+     "index_s": 18.042,
+     "query_s": 1.342,
+     "test_ranks": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-10908",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/feature_extraction/text.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      48
+     ],
+     "index_s": 17.877,
+     "query_s": 1.6795,
+     "test_ranks": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-11310",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/model_selection/_search.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 18.286,
+     "query_s": 1.4159,
+     "test_ranks": [
+      24
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-11578",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/linear_model/logistic.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 18.983,
+     "query_s": 2.2604,
+     "test_ranks": [
+      50
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-12585",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      8
+     ],
+     "index_s": 19.084,
+     "query_s": 1.8171,
+     "test_ranks": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-12682",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "examples/decomposition/plot_sparse_coding.py",
+    "sklearn/decomposition/dict_learning.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      231,
+      39
+     ],
+     "index_s": 15.363,
+     "query_s": 1.4955,
+     "test_ranks": [
+      78
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-12973",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/linear_model/least_angle.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      144
+     ],
+     "index_s": 19.271,
+     "query_s": 1.8201,
+     "test_ranks": [
+      96
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13124",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/model_selection/_split.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 19.115,
+     "query_s": 1.4906,
+     "test_ranks": [
+      28
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13135",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/preprocessing/_discretization.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      97
+     ],
+     "index_s": 20.652,
+     "query_s": 1.5481,
+     "test_ranks": [
+      163
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13142",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/mixture/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      120
+     ],
+     "index_s": 19.374,
+     "query_s": 1.6017,
+     "test_ranks": [
+      169,
+      40
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13328",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/linear_model/huber.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      141
+     ],
+     "index_s": 18.226,
+     "query_s": 1.3963,
+     "test_ranks": [
+      88
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13439",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/pipeline.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 15.109,
+     "query_s": 2.4152,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13496",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/ensemble/iforest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      98
+     ],
+     "index_s": 16.925,
+     "query_s": 1.205,
+     "test_ranks": [
+      104
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-13779",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/ensemble/voting.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      31
+     ],
+     "index_s": 17.442,
+     "query_s": 1.3301,
+     "test_ranks": [
+      25
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14053",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/tree/export.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      177
+     ],
+     "index_s": 17.191,
+     "query_s": 1.5551,
+     "test_ranks": [
+      179
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14087",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/linear_model/logistic.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19
+     ],
+     "index_s": 16.801,
+     "query_s": 1.6769,
+     "test_ranks": [
+      31
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14141",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/utils/_show_versions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      108
+     ],
+     "index_s": 15.966,
+     "query_s": 1.8298,
+     "test_ranks": [
+      149
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14496",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/cluster/optics_.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      88
+     ],
+     "index_s": 17.064,
+     "query_s": 1.4382,
+     "test_ranks": [
+      168
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14629",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/multioutput.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      39
+     ],
+     "index_s": 17.46,
+     "query_s": 1.6198,
+     "test_ranks": [
+      114
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14710",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/ensemble/_hist_gradient_boosting/gradient_boosting.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      91
+     ],
+     "index_s": 18.492,
+     "query_s": 1.9186,
+     "test_ranks": [
+      37
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14894",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/svm/base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      98
+     ],
+     "index_s": 17.227,
+     "query_s": 2.2164,
+     "test_ranks": [
+      116
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-14983",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/model_selection/_split.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      17
+     ],
+     "index_s": 17.095,
+     "query_s": 2.4334,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-15100",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/feature_extraction/text.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      18
+     ],
+     "index_s": 18.075,
+     "query_s": 1.6166,
+     "test_ranks": [
+      63
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-25102",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/base.py",
+    "sklearn/feature_selection/_base.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      42,
+      101
+     ],
+     "index_s": 20.754,
+     "query_s": 2.4883,
+     "test_ranks": [
+      65,
+      127
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-25232",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/impute/_iterative.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      87
+     ],
+     "index_s": 20.994,
+     "query_s": 2.4095,
+     "test_ranks": [
+      65
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-25747",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/utils/_set_output.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      100
+     ],
+     "index_s": 21.408,
+     "query_s": 2.462,
+     "test_ranks": [
+      24
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-25931",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/ensemble/_iforest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      149
+     ],
+     "index_s": 22.856,
+     "query_s": 2.1565,
+     "test_ranks": [
+      140
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-25973",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/feature_selection/_sequential.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      142
+     ],
+     "index_s": 23.171,
+     "query_s": 1.9059,
+     "test_ranks": [
+      235
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-26194",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/metrics/_ranking.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      29
+     ],
+     "index_s": 22.392,
+     "query_s": 1.775,
+     "test_ranks": [
+      120
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-26323",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/compose/_column_transformer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      11
+     ],
+     "index_s": 22.75,
+     "query_s": 1.7769,
+     "test_ranks": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "scikit-learn__scikit-learn-9288",
+   "repo": "scikit-learn/scikit-learn",
+   "gold": [
+    "sklearn/cluster/k_means_.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      24
+     ],
+     "index_s": 17.589,
+     "query_s": 1.4238,
+     "test_ranks": [
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-10323",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/directives/code.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      48
+     ],
+     "index_s": 17.026,
+     "query_s": 0.7597,
+     "test_ranks": [
+      161
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-10435",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/writers/latex.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      58
+     ],
+     "index_s": 14.939,
+     "query_s": 0.5026,
+     "test_ranks": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-10449",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/typehints.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      156
+     ],
+     "index_s": 17.407,
+     "query_s": 1.0227,
+     "test_ranks": [
+      163
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-10466",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/builders/gettext.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      53
+     ],
+     "index_s": 16.225,
+     "query_s": 0.7705,
+     "test_ranks": [
+      185
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-10614",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/inheritance_diagram.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      60
+     ],
+     "index_s": 17.175,
+     "query_s": 0.5696,
+     "test_ranks": [
+      229,
+      null,
+      92,
+      187
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-10673",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/directives/other.py",
+    "sphinx/environment/adapters/toctree.py",
+    "sphinx/environment/collectors/toctree.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      173,
+      105,
+      141
+     ],
+     "index_s": 17.472,
+     "query_s": 0.5908,
+     "test_ranks": [
+      201
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-11445",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/util/rst.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      113
+     ],
+     "index_s": 15.907,
+     "query_s": 0.9207,
+     "test_ranks": [
+      173
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-11510",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/directives/other.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      150
+     ],
+     "index_s": 15.951,
+     "query_s": 0.5317,
+     "test_ranks": [
+      180
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7440",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/std.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      56
+     ],
+     "index_s": 13.125,
+     "query_s": 0.8409,
+     "test_ranks": [
+      143
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7454",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      120
+     ],
+     "index_s": 13.447,
+     "query_s": 0.8326,
+     "test_ranks": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7462",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py",
+    "sphinx/pycode/ast.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      65,
+      93
+     ],
+     "index_s": 13.316,
+     "query_s": 0.8229,
+     "test_ranks": [
+      47,
+      134
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7590",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/c.py",
+    "sphinx/domains/cpp.py",
+    "sphinx/util/cfamily.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      37,
+      44,
+      25
+     ],
+     "index_s": 12.863,
+     "query_s": 0.8077,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7748",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      75
+     ],
+     "index_s": 14.024,
+     "query_s": 1.8243,
+     "test_ranks": [
+      34,
+      131
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7757",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/util/inspect.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      29
+     ],
+     "index_s": 13.537,
+     "query_s": 0.6387,
+     "test_ranks": [
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7889",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/mock.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      69
+     ],
+     "index_s": 13.881,
+     "query_s": 0.6421,
+     "test_ranks": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7910",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/napoleon/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      90
+     ],
+     "index_s": 13.707,
+     "query_s": 0.7645,
+     "test_ranks": [
+      15,
+      101
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-7985",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/builders/linkcheck.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      120
+     ],
+     "index_s": 15.023,
+     "query_s": 0.6831,
+     "test_ranks": [
+      null,
+      143
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8035",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      66
+     ],
+     "index_s": 16.491,
+     "query_s": 1.4495,
+     "test_ranks": [
+      139
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8056",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/napoleon/docstring.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      109
+     ],
+     "index_s": 14.77,
+     "query_s": 0.584,
+     "test_ranks": [
+      100
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8120",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/application.py",
+    "sphinx/locale/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14,
+      48
+     ],
+     "index_s": 16.331,
+     "query_s": 1.8003,
+     "test_ranks": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8265",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/pycode/ast.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      179
+     ],
+     "index_s": 14.325,
+     "query_s": 0.726,
+     "test_ranks": [
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8269",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/builders/linkcheck.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      117
+     ],
+     "index_s": 15.068,
+     "query_s": 0.9506,
+     "test_ranks": [
+      154
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8459",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/typehints.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      144
+     ],
+     "index_s": 15.119,
+     "query_s": 0.7989,
+     "test_ranks": [
+      142
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8475",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/builders/linkcheck.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      25
+     ],
+     "index_s": 17.826,
+     "query_s": 1.4736,
+     "test_ranks": [
+      124
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8548",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/__init__.py",
+    "sphinx/ext/autodoc/importer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      64,
+      6
+     ],
+     "index_s": 20.475,
+     "query_s": 0.822,
+     "test_ranks": [
+      156
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8551",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py",
+    "sphinx/util/docfields.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      120,
+      78
+     ],
+     "index_s": 18.364,
+     "query_s": 0.6384,
+     "test_ranks": [
+      86
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8593",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/__init__.py",
+    "sphinx/ext/autodoc/importer.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      66,
+      6
+     ],
+     "index_s": 17.433,
+     "query_s": 1.7723,
+     "test_ranks": [
+      113,
+      153
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8595",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      66
+     ],
+     "index_s": 19.192,
+     "query_s": 0.8715
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8621",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/builders/html/transforms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      172
+     ],
+     "index_s": 16.998,
+     "query_s": 0.7229,
+     "test_ranks": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8638",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      90
+     ],
+     "index_s": 17.965,
+     "query_s": 0.789,
+     "test_ranks": [
+      71
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-8721",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/viewcode.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      180
+     ],
+     "index_s": 17.684,
+     "query_s": 0.731,
+     "test_ranks": [
+      173
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9229",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/__init__.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      15
+     ],
+     "index_s": 16.324,
+     "query_s": 1.1972,
+     "test_ranks": [
+      34,
+      152
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9230",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/util/docfields.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      109
+     ],
+     "index_s": 15.681,
+     "query_s": 1.1982,
+     "test_ranks": [
+      56
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9258",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      125
+     ],
+     "index_s": 16.001,
+     "query_s": 2.0331,
+     "test_ranks": [
+      107
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9281",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/util/inspect.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      10
+     ],
+     "index_s": 19.821,
+     "query_s": 0.8069,
+     "test_ranks": [
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9320",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/cmd/quickstart.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      91
+     ],
+     "index_s": 19.591,
+     "query_s": 0.6506,
+     "test_ranks": [
+      132
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9367",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/pycode/ast.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      84
+     ],
+     "index_s": 22.416,
+     "query_s": 0.5276,
+     "test_ranks": [
+      145
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9461",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py",
+    "sphinx/ext/autodoc/__init__.py",
+    "sphinx/util/inspect.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      96,
+      18,
+      14
+     ],
+     "index_s": 25.61,
+     "query_s": 1.6586,
+     "test_ranks": [
+      64,
+      56,
+      151,
+      174
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9591",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      102
+     ],
+     "index_s": 23.422,
+     "query_s": 1.3617,
+     "test_ranks": [
+      55
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9602",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      95
+     ],
+     "index_s": 20.712,
+     "query_s": 0.8531,
+     "test_ranks": [
+      60
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9658",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/mock.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      109
+     ],
+     "index_s": 30.576,
+     "query_s": 0.9334,
+     "test_ranks": [
+      146
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9673",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/ext/autodoc/typehints.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      140
+     ],
+     "index_s": 24.66,
+     "query_s": 0.6996,
+     "test_ranks": [
+      161
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9698",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/domains/python.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      72
+     ],
+     "index_s": 27.516,
+     "query_s": 1.1491,
+     "test_ranks": [
+      55
+     ]
+    }
+   }
+  },
+  {
+   "id": "sphinx-doc__sphinx-9711",
+   "repo": "sphinx-doc/sphinx",
+   "gold": [
+    "sphinx/extension.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      80
+     ],
+     "index_s": 19.374,
+     "query_s": 0.6553
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-11618",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/geometry/point.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      6
+     ],
+     "index_s": 39.719,
+     "query_s": 4.4956,
+     "test_ranks": [
+      404
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-12096",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/function.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 42.55,
+     "query_s": 3.7928,
+     "test_ranks": [
+      78
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-12419",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/matrices/expressions/matexpr.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      22
+     ],
+     "index_s": 41.863,
+     "query_s": 3.6889,
+     "test_ranks": [
+      423
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-12481",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/combinatorics/permutations.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 37.154,
+     "query_s": 4.659,
+     "test_ranks": [
+      427
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-12489",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/combinatorics/permutations.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 43.375,
+     "query_s": 5.3299,
+     "test_ranks": [
+      428
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13031",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/matrices/sparse.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      61
+     ],
+     "index_s": 33.894,
+     "query_s": 3.2188,
+     "test_ranks": [
+      93
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13091",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/basic.py",
+    "sympy/core/exprtools.py",
+    "sympy/core/numbers.py",
+    "sympy/geometry/entity.py",
+    "sympy/physics/optics/medium.py",
+    "sympy/physics/vector/dyadic.py",
+    "sympy/physics/vector/frame.py",
+    "sympy/physics/vector/vector.py",
+    "sympy/polys/agca/modules.py",
+    "sympy/polys/domains/domain.py",
+    "sympy/polys/domains/expressiondomain.py",
+    "sympy/polys/domains/pythonrational.py",
+    "sympy/polys/domains/quotientring.py",
+    "sympy/polys/fields.py",
+    "sympy/polys/monomials.py",
+    "sympy/polys/polyclasses.py",
+    "sympy/polys/polytools.py",
+    "sympy/polys/rings.py",
+    "sympy/polys/rootoftools.py",
+    "sympy/tensor/array/ndim_array.py",
+    "sympy/utilities/enumerative.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      14,
+      80,
+      12,
+      459,
+      429,
+      234,
+      94,
+      241,
+      147,
+      23,
+      220,
+      251,
+      150,
+      139,
+      74,
+      65,
+      7,
+      6,
+      27,
+      99,
+      88
+     ],
+     "index_s": 34.979,
+     "query_s": 3.99,
+     "test_ranks": [
+      69,
+      50
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13372",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/evalf.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      131
+     ],
+     "index_s": 60.154,
+     "query_s": 5.7591,
+     "test_ranks": [
+      227
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13480",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/functions/elementary/hyperbolic.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      195
+     ],
+     "index_s": 62.234,
+     "query_s": 6.7967,
+     "test_ranks": [
+      430
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13551",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/concrete/products.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      31
+     ],
+     "index_s": 62.294,
+     "query_s": 6.0242,
+     "test_ranks": [
+      91
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13615",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/sets/sets.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 59.64,
+     "query_s": 5.5561,
+     "test_ranks": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13647",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/matrices/common.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      11
+     ],
+     "index_s": 59.031,
+     "query_s": 6.1988,
+     "test_ranks": [
+      108
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13757",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/polytools.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      50
+     ],
+     "index_s": 54.55,
+     "query_s": 6.405,
+     "test_ranks": [
+      80,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13798",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/latex.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      141
+     ],
+     "index_s": 61.487,
+     "query_s": 5.179,
+     "test_ranks": [
+      50
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13852",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/functions/special/zeta_functions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      380
+     ],
+     "index_s": 54.332,
+     "query_s": 6.2643,
+     "test_ranks": [
+      186
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13877",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/matrices/matrices.py",
+    "sympy/utilities/randtest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      79,
+      269
+     ],
+     "index_s": 54.705,
+     "query_s": 6.9729,
+     "test_ranks": [
+      45
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13878",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/stats/crv_types.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      244
+     ],
+     "index_s": 54.947,
+     "query_s": 6.9567,
+     "test_ranks": [
+      453
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-13974",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/quantum/tensorproduct.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      66
+     ],
+     "index_s": 52.232,
+     "query_s": 6.392,
+     "test_ranks": [
+      444
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-14248",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/latex.py",
+    "sympy/printing/pretty/pretty.py",
+    "sympy/printing/str.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      151,
+      16,
+      46
+     ],
+     "index_s": 51.588,
+     "query_s": 6.6149,
+     "test_ranks": [
+      24,
+      147,
+      145,
+      437,
+      451,
+      48,
+      449,
+      179,
+      53
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-14531",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/str.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      16
+     ],
+     "index_s": 50.635,
+     "query_s": 6.1769,
+     "test_ranks": [
+      324,
+      51
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-14711",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/vector/vector.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      122
+     ],
+     "index_s": 50.847,
+     "query_s": 7.2489,
+     "test_ranks": [
+      429
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-14976",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/pycode.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      312
+     ],
+     "index_s": 49.718,
+     "query_s": 6.7369,
+     "test_ranks": [
+      67,
+      185
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15017",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/tensor/array/dense_ndim_array.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      98
+     ],
+     "index_s": 57.11,
+     "query_s": 8.3633,
+     "test_ranks": [
+      121
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15345",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/mathematica.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      7
+     ],
+     "index_s": 55.869,
+     "query_s": 8.0552,
+     "test_ranks": [
+      270
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15349",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/algebras/quaternion.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      63
+     ],
+     "index_s": 54.967,
+     "query_s": 8.3649,
+     "test_ranks": [
+      475
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15599",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/mod.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      97
+     ],
+     "index_s": 56.26,
+     "query_s": 8.5699,
+     "test_ranks": [
+      39
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15809",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/functions/elementary/miscellaneous.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      31
+     ],
+     "index_s": 46.734,
+     "query_s": 10.9847,
+     "test_ranks": [
+      96
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15875",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/add.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      8
+     ],
+     "index_s": 60.337,
+     "query_s": 10.1534,
+     "test_ranks": [
+      31
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-15976",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/mathml.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      32
+     ],
+     "index_s": 55.35,
+     "query_s": 8.9868,
+     "test_ranks": [
+      394
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-16450",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/simplify/simplify.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      80
+     ],
+     "index_s": 52.727,
+     "query_s": 9.1897,
+     "test_ranks": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-16597",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/assumptions/ask.py",
+    "sympy/assumptions/ask_generated.py",
+    "sympy/core/assumptions.py",
+    "sympy/core/power.py",
+    "sympy/printing/tree.py",
+    "sympy/tensor/indexed.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19,
+      79,
+      35,
+      66,
+      213,
+      80
+     ],
+     "index_s": 55.649,
+     "query_s": 13.2081,
+     "test_ranks": [
+      181,
+      74
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-16766",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/pycode.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      175
+     ],
+     "index_s": 58.203,
+     "query_s": 11.0813,
+     "test_ranks": [
+      86
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-16792",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/utilities/codegen.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      259
+     ],
+     "index_s": 56.994,
+     "query_s": 8.2623,
+     "test_ranks": [
+      67
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-16886",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/crypto/crypto.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      2
+     ],
+     "index_s": 57.38,
+     "query_s": 14.5792,
+     "test_ranks": [
+      77
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-17139",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/simplify/fu.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      401
+     ],
+     "index_s": 62.699,
+     "query_s": 12.2928,
+     "test_ranks": [
+      476,
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-17318",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/simplify/radsimp.py",
+    "sympy/simplify/sqrtdenest.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      201,
+      251
+     ],
+     "index_s": 60.093,
+     "query_s": 10.6125,
+     "test_ranks": [
+      415
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-17630",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/matrices/expressions/matexpr.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      13
+     ],
+     "index_s": 62.339,
+     "query_s": 11.9618,
+     "test_ranks": [
+      502,
+      407
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-17655",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/geometry/point.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      78
+     ],
+     "index_s": 64.259,
+     "query_s": 11.5289,
+     "test_ranks": [
+      471
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-18189",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/solvers/diophantine.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      39
+     ],
+     "index_s": 59.961,
+     "query_s": 10.9327,
+     "test_ranks": [
+      132
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-18199",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/ntheory/residue_ntheory.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      159
+     ],
+     "index_s": 60.913,
+     "query_s": 12.8899,
+     "test_ranks": [
+      512,
+      238
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-18211",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/relational.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      139
+     ],
+     "index_s": 72.273,
+     "query_s": 11.2482,
+     "test_ranks": [
+      103
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-18698",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/polytools.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      41
+     ],
+     "index_s": 71.92,
+     "query_s": 10.0282,
+     "test_ranks": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-18763",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/latex.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      342
+     ],
+     "index_s": 77.633,
+     "query_s": 9.4521,
+     "test_ranks": [
+      53
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-19040",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/factortools.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      266
+     ],
+     "index_s": 79.969,
+     "query_s": 8.4258,
+     "test_ranks": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-19346",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/repr.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      42
+     ],
+     "index_s": 76.006,
+     "query_s": 9.3189,
+     "test_ranks": [
+      44
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-19495",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/sets/conditionset.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      9
+     ],
+     "index_s": 79.156,
+     "query_s": 8.0862,
+     "test_ranks": [
+      511
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-19637",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/sympify.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 79.249,
+     "query_s": 7.7626,
+     "test_ranks": [
+      26
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-19783",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/quantum/dagger.py",
+    "sympy/physics/quantum/operator.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      81,
+      277
+     ],
+     "index_s": 70.117,
+     "query_s": 10.7475,
+     "test_ranks": [
+      138,
+      113
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-19954",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/combinatorics/perm_groups.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      24
+     ],
+     "index_s": 73.92,
+     "query_s": 11.9544,
+     "test_ranks": [
+      161
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-20154",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/utilities/iterables.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      16
+     ],
+     "index_s": 68.519,
+     "query_s": 15.5493,
+     "test_ranks": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-20428",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/domains/expressiondomain.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      183
+     ],
+     "index_s": 69.072,
+     "query_s": 15.0334,
+     "test_ranks": [
+      32
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-20438",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/relational.py",
+    "sympy/sets/handlers/comparison.py",
+    "sympy/sets/handlers/issubset.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      19,
+      536,
+      256
+     ],
+     "index_s": 77.299,
+     "query_s": 10.4817,
+     "test_ranks": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-20590",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/_print_helpers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      628
+     ],
+     "index_s": 72.033,
+     "query_s": 10.2276,
+     "test_ranks": [
+      96
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-20801",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/numbers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 77.633,
+     "query_s": 14.491,
+     "test_ranks": [
+      40
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-20916",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/conventions.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      116
+     ],
+     "index_s": 74.843,
+     "query_s": 11.1155,
+     "test_ranks": [
+      407,
+      127
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-21379",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/mod.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      362
+     ],
+     "index_s": 75.262,
+     "query_s": 12.9947,
+     "test_ranks": [
+      47
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-21596",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/sets/handlers/intersection.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      310
+     ],
+     "index_s": 75.592,
+     "query_s": 9.695,
+     "test_ranks": [
+      105
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-21612",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/str.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      34
+     ],
+     "index_s": 72.112,
+     "query_s": 12.2297,
+     "test_ranks": [
+      63
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-21847",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/monomials.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      144
+     ],
+     "index_s": 71.454,
+     "query_s": 15.1274,
+     "test_ranks": [
+      465
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-21930",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/secondquant.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      36
+     ],
+     "index_s": 78.726,
+     "query_s": 11.8713,
+     "test_ranks": [
+      190
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-22080",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/codeprinter.py",
+    "sympy/printing/precedence.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      519,
+      65
+     ],
+     "index_s": 70.238,
+     "query_s": 10.8305,
+     "test_ranks": [
+      124,
+      115,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-22456",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/codegen/ast.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 77.604,
+     "query_s": 6.3465,
+     "test_ranks": [
+      32
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-22714",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/geometry/point.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      62
+     ],
+     "index_s": 71.251,
+     "query_s": 9.1578,
+     "test_ranks": [
+      544
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-22914",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/printing/pycode.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      191
+     ],
+     "index_s": 76.967,
+     "query_s": 9.965,
+     "test_ranks": [
+      108
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-23262",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/utilities/lambdify.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      48
+     ],
+     "index_s": 69.678,
+     "query_s": 7.8629,
+     "test_ranks": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-23413",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/matrices/normalforms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      330
+     ],
+     "index_s": 76.746,
+     "query_s": 8.1489,
+     "test_ranks": [
+      578,
+      582
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-23534",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/symbol.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      4
+     ],
+     "index_s": 73.913,
+     "query_s": 8.4301,
+     "test_ranks": [
+      181
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-23824",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/hep/gamma_matrices.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      271
+     ],
+     "index_s": 69.189,
+     "query_s": 7.0405,
+     "test_ranks": [
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-23950",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/sets/contains.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      13
+     ],
+     "index_s": 65.93,
+     "query_s": 7.8822,
+     "test_ranks": [
+      536
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-24066",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/units/unitsystem.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      45
+     ],
+     "index_s": 67.694,
+     "query_s": 6.5643,
+     "test_ranks": [
+      165
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-24213",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/physics/units/unitsystem.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      47
+     ],
+     "index_s": 65.293,
+     "query_s": 7.5536,
+     "test_ranks": [
+      195
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-24443",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/combinatorics/homomorphisms.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      283
+     ],
+     "index_s": 50.013,
+     "query_s": 5.9275,
+     "test_ranks": [
+      553
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-24539",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/polys/rings.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      11
+     ],
+     "index_s": 48.781,
+     "query_s": 4.454,
+     "test_ranks": [
+      568
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-24562",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/core/numbers.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      1
+     ],
+     "index_s": 45.376,
+     "query_s": 4.9872,
+     "test_ranks": [
+      46
+     ]
+    }
+   }
+  },
+  {
+   "id": "sympy__sympy-24661",
+   "repo": "sympy/sympy",
+   "gold": [
+    "sympy/parsing/sympy_parser.py"
+   ],
+   "methods": {
+    "aider": {
+     "ranks": [
+      41
+     ],
+     "index_s": 41.101,
+     "query_s": 4.6331,
+     "test_ranks": [
+      509
+     ]
+    }
+   }
+  }
+ ]
+}
