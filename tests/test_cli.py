@@ -174,7 +174,7 @@ class TestImpactCommand:
         assert main(["impact", "tax.py", "--json"]) == 0
         data = json.loads(capsys.readouterr().out)
         assert data["files"] == ["tax.py"] and data["tests"] == [
-            {"file": "tests/test_tax.py", "reason": "calls the change"}
+            {"file": "tests/test_tax.py", "reason": "calls tax.py"}
         ]
 
     def test_unknown_file(self, edited, capsys):

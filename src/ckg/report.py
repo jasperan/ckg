@@ -13,7 +13,7 @@ from ckg.graph.builder import CodeGraph
 from ckg.graph.discovery import is_test_path
 from ckg.graph.structure_map import code, path_of, signature_of
 from ckg.retrieval.lexical import document_of, symbol_name
-from ckg.retrieval.related import Impact, impact
+from ckg.retrieval.related import Impact, impact, tests_to_run
 
 
 class UnknownName(ValueError):
@@ -226,7 +226,7 @@ def render_impact(cg: CodeGraph, found: Impact) -> str:
             for c in found.co_changed
         ],
     )
-    out += _rows("Tests to run", [(path_of(t.test), t.reason("the change")) for t in found.tests])
+    out += _rows("Tests to run", [(path_of(test), why) for test, why in tests_to_run(cg, found)])
     if not (rows or indirect or change.broken):
         out += ["", "No caller or importer found in the code ckg can see."]
     return "\n".join(out)

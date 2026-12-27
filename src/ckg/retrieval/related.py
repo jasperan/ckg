@@ -18,7 +18,7 @@ from typing import NamedTuple
 from ckg.change import Change
 from ckg.graph.builder import CodeGraph, Link
 from ckg.graph.discovery import is_runnable_test, is_test_path
-from ckg.graph.structure_map import path_of, relation
+from ckg.graph.structure_map import code, path_of, relation
 from ckg.retrieval.lexical import Query, document_of, symbol_name
 
 # Weights of the evidence that a test covers a file, each normalised to its
@@ -67,7 +67,7 @@ class Cover(NamedTuple):
         direct = relation(self.link, target)
         if direct:
             return direct
-        return f"through {path_of(self.through)}" if self.through else "similar name"
+        return f"through {path_of(self.through)}" if self.through else "similar path"
 
 
 def _family(cg: CodeGraph, document: str) -> str:
@@ -263,3 +263,30 @@ def _file_users(cg: CodeGraph, out: Impact) -> None:
                 if not _is_test(other):
                     out.indirect.setdefault(other, user)
     out.users.update(users)
+
+
+def tests_to_run(cg: CodeGraph, found: Impact) -> list[tuple[str, str]]:
+    """The tests to run and why, naming what each of them touches: the changed
+    symbol when it uses that, else the changed files. A test that only has a
+    similar path is left out when others have better reasons."""
+    sources = [f for f in found.change.files if not is_runnable_test(f.removeprefix("file:"))]
+    target = path_of(sources[0]) if len(sources) == 1 else "the changed files"
+    named: dict[str, dict[str, None]] = {}
+    for user, symbols in found.users.items():
+        named.setdefault(document_of(user), {}).update(dict.fromkeys(map(_plain_name, symbols)))
+    rows = []
+    for cover in found.tests:
+        if cover.is_guess and not all(t.is_guess for t in found.tests):
+            continue
+        why = cover.reason(target)
+        uses = [n for n in named.get(cover.test, ()) if n]
+        if uses and not cover.note:
+            why = f"uses {uses[0]}" + (
+                f", changed {cover.link.co_edits}× with {target}" if cover.link.co_edits > 1 else ""
+            )
+        rows.append((cover.test, why))
+    return rows
+
+
+def _plain_name(node_id: str) -> str:
+    return code(node_id.partition("::")[2], 120)

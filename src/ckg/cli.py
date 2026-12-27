@@ -261,17 +261,18 @@ def cmd_impact(args: argparse.Namespace) -> int:
     found = impact(graph, change, max_tests=args.max_tests)
     if args.tests:
         for cover in found.tests:
-            if not cover.is_guess:
+            if not cover.is_guess:  # nothing but a similar path
                 print(os.path.relpath(root / cover.test.removeprefix("file:")))
     elif args.json:
-        print(json.dumps(_impact_json(found), indent=2))
+        print(json.dumps(_impact_json(graph, found), indent=2))
     else:
         print(render_impact(graph, found))
     return 0
 
 
-def _impact_json(found) -> dict:
+def _impact_json(graph, found) -> dict:
     from ckg.retrieval.hybrid import label
+    from ckg.retrieval.related import tests_to_run
 
     change = found.change
     return {
@@ -285,7 +286,7 @@ def _impact_json(found) -> dict:
             {"file": label(c.file), "with": label(c.source), "shared": c.shared, "commits": c.commits}
             for c in found.co_changed
         ],
-        "tests": [{"file": label(t.test), "reason": t.reason("the change")} for t in found.tests],
+        "tests": [{"file": label(test), "reason": why} for test, why in tests_to_run(graph, found)],
     }
 
 

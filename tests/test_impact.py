@@ -389,6 +389,20 @@ class TestReports:
         assert find_symbols(_graph(tmp_path), "C.go") == ["sym:base.py::A.go"]
         assert find_symbols(_graph(tmp_path), "C.stop") == []
 
+    def test_reasons_name_what_a_test_touches(self, tmp_path):
+        files = {
+            "core.py": "def one(): pass\ndef two(): pass\n",
+            "tests/test_a.py": "from core import one\ndef test_a(): one()\n",
+            "tests/test_b.py": "from core import two\ndef test_b(): two()\n",
+            "tests/test_core_docs.py": "def test_c(): pass\n",
+        }
+        write_files(tmp_path, files)
+        report = " ".join(
+            impact_report(_graph(tmp_path), tmp_path, files=[], symbols=["one"], since=None).split()
+        )
+        assert "tests/test_a.py uses one" in report and "tests/test_b.py calls core.py" in report
+        assert "test_core_docs" not in report  # its name alone is no reason next to these
+
     def test_symbol_report_lists_callers_and_callees(self, shop):
         graph = _graph(shop)
         report = render_symbol(graph, find_symbols(graph, "charge"))
