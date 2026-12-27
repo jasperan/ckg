@@ -1,13 +1,13 @@
 {
   "name": "ckg",
-  "description": "Shows a coding agent which files, symbols and tests a task touches, and what a change breaks. Local code graph from imports, calls and git history.",
+  "description": "A code graph for coding agents: where to look, what a change affects, which tests to run. Local, built from imports, calls and git history.",
   "version": "0.4.0",
   "author": {
     "name": "Nacho Martinez",
     "url": "https://github.com/jasperan"
   },
   "repository": "https://github.com/jasperan/ckg",
-  "homepage": "https://github.com/jasperan/ckg",
+  "homepage": "https://jasperan.github.io/ckg/",
   "license": "MIT",
   "keywords": [
     "code-graph",

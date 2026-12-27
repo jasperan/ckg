@@ -2,6 +2,8 @@
 
 **A code graph for coding agents: where to look, what a change affects, which tests to run.**
 
+[Try the interactive map](https://jasperan.github.io/ckg/) of what a task touches in Flask, Requests and Hono.
+
 [![CI](https://github.com/jasperan/ckg/actions/workflows/ci.yml/badge.svg)](https://github.com/jasperan/ckg/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 

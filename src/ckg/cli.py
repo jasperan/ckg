@@ -543,7 +543,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     ap = argparse.ArgumentParser(
         prog="ckg",
-        description="Tell a coding agent, or yourself, which code a task touches and what a change breaks.",
+        description="Tell a coding agent, or yourself, which code a task touches and what a change affects.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=_EPILOG,
     )

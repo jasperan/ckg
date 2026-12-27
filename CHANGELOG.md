@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0
+## 0.4.0 (2026-12-27)
 
 A rewrite of the engine, measured on SWE-bench, and three new ways to use it.
 
