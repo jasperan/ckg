@@ -33,7 +33,7 @@
     ".claude-plugin/",
     "hooks/",
     "commands/",
-    "scripts/",
+    "scripts/postinstall.js",
     "pyproject.toml",
     "uv.lock",
     "README.md",
