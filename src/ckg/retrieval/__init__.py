@@ -1,13 +1,11 @@
-"""Hybrid retrieval — lexical anchors → graph reach → PPR scoring.
+"""Retrieval over a code graph.
 
-1. Lexical anchors — the nodes a query names (rarity-weighted token match)
-2. Graph reach — the dependency neighbourhood of those anchors (imports,
-   calls, co-edits), which keyword search alone misses
-3. Personalized PageRank — structural ranking over that neighbourhood
+``hybrid_retrieve`` ranks the files a task is about; ``related_tests`` and
+``impact`` answer what belongs with files already known.
 """
 
 from ckg.retrieval.hybrid import hybrid_retrieve
-from ckg.retrieval.lexical import seed_from_query
 from ckg.retrieval.pagerank import personalized_pagerank
+from ckg.retrieval.related import impact, related_tests
 
-__all__ = ["hybrid_retrieve", "personalized_pagerank", "seed_from_query"]
+__all__ = ["hybrid_retrieve", "impact", "personalized_pagerank", "related_tests"]

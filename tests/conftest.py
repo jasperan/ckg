@@ -40,6 +40,14 @@ def write_files(root: Path, files: dict[str, str]) -> None:
         path.write_text(body, encoding="utf-8")
 
 
+@pytest.fixture(autouse=True)
+def own_cache(tmp_path_factory, monkeypatch) -> Path:
+    """Keep graphs of test projects out of the user's cache."""
+    home = tmp_path_factory.mktemp("cache")
+    monkeypatch.setenv("CKG_CACHE_DIR", str(home))
+    return home
+
+
 @pytest.fixture(scope="session")
 def sample_project_path(tmp_path_factory) -> Path:
     """A git repository holding a copy of the sample project.

@@ -17,8 +17,17 @@ from ckg.storage.oracle_pgq import (
 
 VALID_IDENTIFIERS = ["ckg_code_graph", "MEMORY_GRAPH", "A1$#"]
 INVALID_IDENTIFIERS = [
-    "", "1abc", "_x", "x y", 'x"; DROP TABLE y --', "x;DROP", "x\n", "GRAPH TABLE",
-    "table", "SELECT", "User",
+    "",
+    "1abc",
+    "_x",
+    "x y",
+    'x"; DROP TABLE y --',
+    "x;DROP",
+    "x\n",
+    "GRAPH TABLE",
+    "table",
+    "SELECT",
+    "User",
 ]
 
 
@@ -32,8 +41,9 @@ class FakeCursor:
         self.pool.statements.append(("execute", sql, params if params is not None else kw))
         if self.pool.fail_on and self.pool.fail_on in sql:
             raise RuntimeError("ORA-00001: boom")
-        self._rows = list(self.pool.results.get(next(
-            (key for key in self.pool.results if key in sql), None), []))
+        self._rows = list(
+            self.pool.results.get(next((key for key in self.pool.results if key in sql), None), [])
+        )
 
     def executemany(self, sql, rows):
         sql = " ".join(sql.split())
@@ -160,8 +170,7 @@ class TestEnsureSchema:
 class TestReplaceDomainGraph:
     def _graph(self, n):
         nodes = [{"id": f"file:m{i}.py", "text": f"t{i}"} for i in range(n)]
-        edges = [{"src": f"file:m{i}.py", "dst": f"file:m{i + 1}.py", "kind": "import"}
-                 for i in range(n - 1)]
+        edges = [{"src": f"file:m{i}.py", "dst": f"file:m{i + 1}.py", "kind": "import"} for i in range(n - 1)]
         return nodes, edges
 
     def test_batches_rows_instead_of_one_statement_each(self):
@@ -239,10 +248,12 @@ class TestMatchNeighborhoodBulk:
         assert binds == {"domain": "dom", "a0": anchor}
 
     def test_shortest_distance_wins_and_anchors_are_excluded(self):
-        pool = FakePool(results={
-            "(v) -[]- (n0) -[]- (w)": [("x",), ("y",), ("a",)],
-            "(v) -[]- (w)": [("x",), ("b",)],
-        })
+        pool = FakePool(
+            results={
+                "(v) -[]- (n0) -[]- (w)": [("x",), ("y",), ("a",)],
+                "(v) -[]- (w)": [("x",), ("b",)],
+            }
+        )
         rows = match_neighborhood_bulk(Mem(pool), anchors=["a", "b"], domain="d", hops=2)
         assert rows == [{"neighbor": "x", "hops": 1}, {"neighbor": "y", "hops": 2}]
 
@@ -270,10 +281,12 @@ def test_create_property_graph_replaces_atomically_without_a_drop():
 
 
 def test_load_graph_derives_kinds_and_keeps_weights():
-    pool = FakePool(results={
-        "_NODES": [("file:a.py", "doc"), ("sym:a.py::f", None)],
-        "_EDGES": [("file:a.py", "sym:a.py::f", "contains", 1), ("file:a.py", "file:b.py", "co_edit", 3)],
-    })
+    pool = FakePool(
+        results={
+            "_NODES": [("file:a.py", "doc"), ("sym:a.py::f", None)],
+            "_EDGES": [("file:a.py", "sym:a.py::f", "contains", 1), ("file:a.py", "file:b.py", "co_edit", 3)],
+        }
+    )
     graph = load_graph(Mem(pool), domain="d")
     assert graph["nodes"] == {
         "file:a.py": {"id": "file:a.py", "kind": "file", "text": "doc"},
@@ -286,33 +299,42 @@ def test_load_graph_derives_kinds_and_keeps_weights():
 
 
 class TestDsnHandling:
-    @pytest.mark.parametrize("dsn,expected", [
-        ("scott/tiger@dbhost:1521/svc", "***@dbhost:1521/svc"),
-        ("admin@dbhost/svc", "***@dbhost/svc"),
-        ("user:p@ss@host/svc", "***@host/svc"),
-        ("localhost:1521/FREEPDB1", "localhost:1521/FREEPDB1"),
-    ])
+    @pytest.mark.parametrize(
+        "dsn,expected",
+        [
+            ("scott/tiger@dbhost:1521/svc", "***@dbhost:1521/svc"),
+            ("admin@dbhost/svc", "***@dbhost/svc"),
+            ("user:p@ss@host/svc", "***@host/svc"),
+            ("localhost:1521/FREEPDB1", "localhost:1521/FREEPDB1"),
+        ],
+    )
     def test_redact_strips_all_userinfo(self, dsn, expected):
         assert redact_dsn(dsn) == expected
 
-    @pytest.mark.parametrize("dsn,host", [
-        ("localhost:1521/FREEPDB1", "localhost"),
-        ("scott/tiger@DBHost:1521/svc", "dbhost"),
-        ("tcps://[::1]:1521/x", "::1"),
-        ("127.0.0.1/x", "127.0.0.1"),
-        ("prod-localhost.attacker.example:1521/X", "prod-localhost.attacker.example"),
-        ("myhost:1521/X?localhost=1", "myhost"),
-        ("(DESCRIPTION=(ADDRESS=(HOST=localhost)))", ""),
-    ])
+    @pytest.mark.parametrize(
+        "dsn,host",
+        [
+            ("localhost:1521/FREEPDB1", "localhost"),
+            ("scott/tiger@DBHost:1521/svc", "dbhost"),
+            ("tcps://[::1]:1521/x", "::1"),
+            ("127.0.0.1/x", "127.0.0.1"),
+            ("prod-localhost.attacker.example:1521/X", "prod-localhost.attacker.example"),
+            ("myhost:1521/X?localhost=1", "myhost"),
+            ("(DESCRIPTION=(ADDRESS=(HOST=localhost)))", ""),
+        ],
+    )
     def test_host_is_parsed_exactly(self, dsn, host):
         assert dsn_host(dsn) == host
 
-    @pytest.mark.parametrize("dsn,warns", [
-        ("localhost:1521/FREEPDB1", False),
-        ("127.0.0.1:1521/FREEPDB1", False),
-        ("prod-localhost.attacker.example:1521/X", True),
-        ("myhost:1521/X?localhost=1", True),
-    ])
+    @pytest.mark.parametrize(
+        "dsn,warns",
+        [
+            ("localhost:1521/FREEPDB1", False),
+            ("127.0.0.1:1521/FREEPDB1", False),
+            ("prod-localhost.attacker.example:1521/X", True),
+            ("myhost:1521/X?localhost=1", True),
+        ],
+    )
     def test_default_password_warning(self, monkeypatch, capsys, dsn, warns):
         monkeypatch.setenv("CKG_ORACLE_DSN", dsn)
         monkeypatch.delenv("CKG_ORACLE_PASSWORD", raising=False)

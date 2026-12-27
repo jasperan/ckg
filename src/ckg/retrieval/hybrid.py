@@ -1,9 +1,12 @@
-"""Hybrid retrieval — lexical anchors → graph reach → structural ranking.
+"""Hybrid retrieval: what the query says, adjusted by how the code is connected.
 
-1. Lexical seed selection — which nodes the query names (``lexical``)
-2. Graph neighbourhood — nodes within a few hops of the seeds, matched by
-   Oracle PGQ when a database is configured, in memory otherwise
-3. Personalized PageRank over that neighbourhood (``pagerank``)
+1. Every file is scored lexically (``lexical``). The best few are the
+   *anchors*. A query that names nothing in the code has none, and gets no
+   results: an arbitrary answer would be noise.
+2. The dependency neighbourhood of the anchors is matched by Oracle PGQ when a
+   database is configured, in memory otherwise.
+3. Personalized PageRank restarted at the lexical matches spreads some of
+   their score to the files connected to them.
 
 Usage:
     from ckg.retrieval import hybrid_retrieve
@@ -14,64 +17,92 @@ from __future__ import annotations
 
 import re
 from collections import deque
+from pathlib import Path
 
-from ckg.retrieval.lexical import seed_from_query
-from ckg.retrieval.pagerank import personalized_pagerank
+import numpy as np
+
+from ckg.graph.builder import CodeGraph
+from ckg.retrieval.lexical import Query, document_of, symbol_name
+from ckg.retrieval.pagerank import edge_arrays, power_iteration
 from ckg.retrieval.semantic import semantic_seeds
+from ckg.retrieval.symbols import favor_linked, rank_symbols
+from ckg.text import count_tokens
+
+# Share of the final score that comes from the graph, relative to a best
+# lexical score of 1. Chosen on the SWE-bench tuning split.
+GRAPH_WEIGHT = 0.4
+RESTART_FILES = 30
+DAMPING = 0.5
+# An anchor scores at least this fraction of the best file.
+_ANCHOR_FLOOR = 0.35
 
 
 def hybrid_retrieve(
     query: str,
-    graph: dict,
+    graph: dict | CodeGraph,
     *,
+    root: Path | None = None,
     mem=None,
     domain: str | None = None,
     k_anchor: int = 5,
     hops: int = 2,
     top_k: int = 10,
+    max_symbols: int = 5,
     graph_name: str = "ckg_code_graph",
     semantic: bool | None = None,
 ) -> dict:
-    """Run the full hybrid retrieval pipeline.
+    """Rank the files a task is about.
 
     Args:
-        query: Feature description or retrieval query.
-        graph: Graph dict with "nodes" and "edges" (and optionally the "lex"
-            index written by ``build_graph``).
+        query: Task description, issue text or prompt. The first line weighs most.
+        graph: A graph dict from ``build_graph``, or a ``CodeGraph``.
+        root: Project directory. With it, symbols are ranked by what their
+            bodies say; without it, by name and signature only.
         mem: Optional live Oracle handle (``connect_pgq``) for PGQ matching.
         domain: Domain for PGQ scoping (required if mem is provided).
-        k_anchor: Maximum number of lexical anchor seeds.
-        hops: Graph reach depth.
-        top_k: Number of top results to return.
+        k_anchor: Maximum number of anchor files.
+        hops: How far from the anchors the graph is followed.
+        top_k: Number of results to return.
+        max_symbols: Symbols listed per result.
         graph_name: Oracle PGQ property graph name.
-        semantic: Whether to fall back to the graph's embedding index when no
-            lexical anchor matches. None uses the index when the graph has
-            one; False disables the fallback.
+        semantic: Whether to fall back to the graph's embedding index when the
+            query names nothing. None uses the index when the graph has one.
 
     Returns:
         dict with:
-          - results: list of {node_id, score, text}, best first
-          - anchors: anchor node IDs, strongest match first
-          - anchor_labels: short display names of the anchors
-          - file_scores: {file_id: score} for every file in the neighbourhood
-            (a file's own score plus that of its symbols)
-          - symbol_scores: {sym_id: score} for every symbol in the neighbourhood
+          - results: [{node_id, score, text, symbols: [{node_id, name, line, text}]}],
+            best first; the best score is about 1
+          - anchors: ids of the files the query talks about, best first
+          - anchor_labels: their paths
+          - file_scores: {file_id: score} for every file with a score
+          - symbol_scores: {sym_id: score} for the symbols of the results
           - semantic: True when the anchors came from the embedding index
-          - method: "pgq", "memory", or "memory (...)" with the reason PGQ was
-            not used
-
-    A query that names nothing in the graph and has no semantic index returns
-    no results: without an anchor there is nothing to rank against.
+          - method: "pgq", "memory", or "memory (...)" with the reason
     """
-    nodes = graph.get("nodes", {})
-    seeds = seed_from_query(query, nodes, k=k_anchor, index=graph.get("lex"))
+    cg = CodeGraph.of(graph)
+    parsed = Query(query)
+    index = cg.lexical
+    lexical = index.score(parsed, cg.definitions)
+    order = np.argsort(-lexical, kind="stable")
     semantic_used = False
-    if not seeds and semantic is not False and graph.get("sem"):
-        seeds = semantic_seeds(query, nodes, graph["sem"], k=k_anchor)
-        semantic_used = bool(seeds)
-    anchors = list(seeds)
-    method = "memory"
-    if not seeds:
+    if not index.is_about(parsed, order[:5].tolist(), cg.definitions, lambda i: _defined_words(cg, i)):
+        lexical = np.zeros(len(index.documents))
+        if semantic is not False and cg.sem:
+            seeds = semantic_seeds(query, cg.nodes, cg.sem, k=k_anchor)
+            position = {d: i for i, d in enumerate(index.documents)}
+            for node_id, score in seeds.items():
+                i = position[document_of(node_id)]
+                lexical[i] = max(lexical[i], score)
+            semantic_used = bool(seeds)
+        order = np.argsort(-lexical, kind="stable")
+
+    best = float(lexical[order[0]]) if len(order) else 0.0
+    anchors = [
+        index.documents[i]
+        for i in order[: max(k_anchor, 0)]
+        if lexical[i] > 0 and lexical[i] >= _ANCHOR_FLOOR * best
+    ]
+    if not anchors:
         return {
             "results": [],
             "anchors": [],
@@ -79,53 +110,115 @@ def hybrid_retrieve(
             "file_scores": {},
             "symbol_scores": {},
             "semantic": False,
-            "method": f"{method} (no lexical match)",
+            "method": "memory (no match)",
         }
 
-    neighborhood: dict | None = None
+    reach, method = _reach(cg, anchors, hops=hops, mem=mem, domain=domain, graph_name=graph_name)
+    scores = lexical + GRAPH_WEIGHT * _graph_scores(cg, index, lexical, order, reach)
+    ranked = [int(i) for i in np.argsort(-scores, kind="stable") if scores[i] > 0]
+    if semantic_used:
+        method = f"{method}, semantic"
+
+    top = [index.documents[i] for i in ranked[: max(top_k, 0)]]
+    symbols = [rank_symbols(cg, parsed, document, root=root) for document in top]
+    symbols[:3] = favor_linked(cg, symbols[:3])
+    symbol_scores: dict[str, float] = {}
+    results = []
+    for i, document, listed in zip(ranked, top, symbols, strict=False):
+        found = listed[: max(max_symbols, 0)]
+        symbol_scores.update(found)
+        results.append(
+            {
+                "node_id": document,
+                "score": round(float(scores[i]), 4),
+                "text": cg.text(document),
+                "symbols": [
+                    {
+                        "node_id": s,
+                        "name": s.split("::", 1)[-1],
+                        "line": cg.nodes[s].get("line", 0),
+                        "text": cg.text(s),
+                    }
+                    for s, _ in found
+                ],
+            }
+        )
+    return {
+        "results": results,
+        "anchors": anchors,
+        "anchor_labels": [label(a) for a in anchors],
+        "file_scores": {index.documents[i]: float(scores[i]) for i in ranked},
+        "symbol_scores": symbol_scores,
+        "semantic": semantic_used,
+        "method": method,
+    }
+
+
+def _defined_words(cg: CodeGraph, document: int) -> set[str]:
+    symbols = cg.symbols.get(cg.lexical.documents[document], ())
+    return {token for s in symbols for token in count_tokens(symbol_name(s))}
+
+
+def _graph_scores(
+    cg: CodeGraph, index, lexical: np.ndarray, order: np.ndarray, reach: set[str]
+) -> np.ndarray:
+    """PageRank restarted at the best lexical matches, over the files in
+    ``reach``; the best file scores 1. Priors apply here too, so a test does
+    not come back through the graph."""
+    n = len(index.documents)
+    restart = np.zeros(n)
+    top = order[:RESTART_FILES]
+    restart[top] = np.maximum(lexical[top], 0.0) ** 2
+    restart /= restart.sum()
+    position = {d: i for i, d in enumerate(index.documents) if d in reach}
+    edges = []
+    for a, targets in cg.links.items():
+        if (i := position.get(a)) is None:
+            continue
+        for b, link in targets.items():
+            if (j := position.get(b)) is None:
+                continue
+            if link.imports:
+                edges.append((i, j, "import", link.imports))
+            if link.calls:
+                edges.append((i, j, "call", link.calls))
+            if link.co_edits and i < j:
+                edges.append((i, j, "co_edit", link.co_edits))
+    rank = power_iteration(*edge_arrays(edges), restart, alpha=DAMPING, iters=20) * index.priors
+    best = rank.max()
+    return rank / best if best > 0 else rank
+
+
+def _reach(
+    cg: CodeGraph, anchors: list[str], *, hops: int, mem, domain, graph_name: str
+) -> tuple[set[str], str]:
+    """Files within ``hops`` edges of the anchors, and how they were found."""
+    method = "memory"
     if mem is not None and domain is not None:
         try:
             from ckg.storage.oracle_pgq import match_neighborhood_bulk
 
             matched = match_neighborhood_bulk(
-                mem,
-                anchors=anchors,
-                domain=domain,
-                hops=hops,
-                graph_name=graph_name,
+                mem, anchors=anchors, domain=domain, hops=hops, graph_name=graph_name
             )
-            keep = set(anchors) | {row["neighbor"] for row in matched}
-            neighborhood = _subgraph(graph, keep)
-            method = "pgq"
-        except Exception as exc:  # PGQ unavailable — fall back to in-memory
+            return {*anchors, *(document_of(row["neighbor"]) for row in matched)}, "pgq"
+        except Exception as exc:  # PGQ unavailable: fall back to memory, and say why
             method = f"memory (pgq unavailable: {_reason(exc)})"
-    if neighborhood is None:
-        neighborhood = _memory_neighborhood(graph, anchors, hops=hops)
+    return neighborhood(cg, anchors, hops=hops), method
 
-    if semantic_used:
-        method = f"{method} (semantic)" if method in ("memory", "pgq") else f"{method}; semantic"
-    scored = personalized_pagerank(neighborhood, seeds)
-    ranked = sorted(scored.items(), key=lambda kv: (-kv[1], kv[0]))
-    file_scores: dict[str, float] = {}
-    symbol_scores: dict[str, float] = {}
-    for nid, score in ranked:
-        file_id = _file_of(nid)
-        file_scores[file_id] = file_scores.get(file_id, 0.0) + score
-        if nid.startswith("sym:"):
-            symbol_scores[nid] = round(score, 4)
 
-    return {
-        "results": [
-            {"node_id": nid, "score": round(score, 4), "text": nodes.get(nid, {}).get("text", nid)}
-            for nid, score in ranked[: max(top_k, 0)]
-        ],
-        "anchors": anchors,
-        "anchor_labels": [_label(nid, nodes) for nid in anchors],
-        "file_scores": file_scores,
-        "symbol_scores": symbol_scores,
-        "semantic": semantic_used,
-        "method": method,
-    }
+def neighborhood(cg: CodeGraph, files: list[str], *, hops: int) -> set[str]:
+    """``files`` and everything within ``hops`` file-level links of them."""
+    seen = set(files)
+    queue = deque((f, 0) for f in files)
+    while queue:
+        current, depth = queue.popleft()
+        if depth < hops:
+            for other in cg.links.get(current, ()):
+                if other not in seen:
+                    seen.add(other)
+                    queue.append((other, depth + 1))
+    return seen
 
 
 def _reason(exc: Exception) -> str:
@@ -141,48 +234,6 @@ def _reason(exc: Exception) -> str:
     return ((text.splitlines() or [type(exc).__name__])[0] or type(exc).__name__)[:60]
 
 
-def _file_of(node_id: str) -> str:
-    if node_id.startswith("sym:"):
-        return "file:" + node_id[4:].split("::", 1)[0]
-    return node_id
-
-
-def _subgraph(graph: dict, keep: set[str]) -> dict:
-    nodes = graph.get("nodes", {})
-    return {
-        "nodes": {nid: nodes[nid] for nid in sorted(keep) if nid in nodes},
-        "edges": [e for e in graph.get("edges", []) if e["src"] in keep and e["dst"] in keep],
-    }
-
-
-def _memory_neighborhood(graph: dict, seeds: list[str], *, hops: int = 2) -> dict:
-    """Subgraph within ``hops`` edges of the seeds, ignoring edge direction."""
-    nodes = graph.get("nodes", {})
-    adj: dict[str, list[str]] = {}
-    for e in graph.get("edges", []):
-        src, dst = e["src"], e["dst"]
-        if src in nodes and dst in nodes:
-            adj.setdefault(src, []).append(dst)
-            adj.setdefault(dst, []).append(src)
-
-    visited: set[str] = {s for s in seeds if s in nodes}
-    queue = deque((s, 0) for s in seeds if s in nodes)
-    while queue:
-        current, depth = queue.popleft()
-        if depth >= hops:
-            continue
-        for nbr in adj.get(current, ()):
-            if nbr not in visited:
-                visited.add(nbr)
-                queue.append((nbr, depth + 1))
-    return _subgraph(graph, visited)
-
-
-def _label(node_id: str, nodes: dict) -> str:
-    """Extract a human-readable label from a node ID."""
-    if node_id.startswith("file:"):
-        return node_id.removeprefix("file:")
-    parts = node_id.split("::", 1)
-    if len(parts) == 2:
-        return parts[1].rsplit(".", 1)[-1] if "." in parts[1] else parts[1]
-    return node_id
+def label(node_id: str) -> str:
+    """How a node is shown: a file's path, or ``path::Symbol``."""
+    return node_id.removeprefix("file:").removeprefix("sym:")

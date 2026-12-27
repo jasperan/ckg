@@ -1,19 +1,20 @@
 [project]
 name = "ckg"
 dynamic = ["version"]
-description = "Code Knowledge Graph (CKG) — structure-aware retrieval for coding agents. Parse codebases into typed graphs, optionally store them in Oracle PGQ, and inject dependency-aware context into pi / Claude Code / Codex so agents find the right files faster."
+description = "Shows a coding agent which files, symbols and tests a task touches, and what a change breaks. Local code graph from imports, calls and git history."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Nacho Martinez", email = "jasperan@users.noreply.github.com" }]
-keywords = ["code-graph", "retrieval", "claude-code", "oracle-database", "pgq", "agent-context"]
+keywords = ["code-graph", "code-intelligence", "impact-analysis", "test-selection", "repo-map", "coding-agents", "mcp", "mcp-server", "oracle-database", "pgq"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.12",
-    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development",
 ]
+urls = { Homepage = "https://github.com/jasperan/ckg", Changelog = "https://github.com/jasperan/ckg/blob/main/CHANGELOG.md" }
 
 dependencies = [
     "numpy>=1.26",
@@ -24,7 +25,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ckg = "ckg.cli.main:main"
+ckg = "ckg.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

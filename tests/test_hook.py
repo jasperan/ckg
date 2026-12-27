@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from ckg.graph.cache import cache_path
 from tests.conftest import write_files
 
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "before_prompt.py"
@@ -35,7 +36,7 @@ def _run_hook(payload: dict, env_extra: dict, hook: Path = HOOK) -> dict:
 def cli(tmp_path) -> str:
     """A `ckg` executable running the code under test."""
     wrapper = tmp_path / "ckg"
-    wrapper.write_text(f'#!/bin/sh\nexec {sys.executable} -m ckg.cli.main "$@"\n')
+    wrapper.write_text(f'#!/bin/sh\nexec {sys.executable} -m ckg "$@"\n')
     wrapper.chmod(wrapper.stat().st_mode | stat.S_IXUSR)
     return str(wrapper)
 
@@ -70,7 +71,7 @@ def test_first_prompt_does_not_block_and_later_prompts_get_the_map(project, cli)
     assert first == {}  # graph not built yet: built in the background
     context = _context_after_background_build(project, cli)
     assert "rate_limiter.py" in context
-    assert context.startswith("## Code Knowledge Graph (CKG)")
+    assert context.startswith("## CKG structure map for `proj`")
 
 
 def test_output_follows_the_hook_protocol(project, cli):
@@ -99,9 +100,6 @@ def test_missing_cli_gives_install_guidance_once_even_without_a_cache(project, t
     copy = tmp_path / "plugin" / "hooks" / "before_prompt.py"
     copy.parent.mkdir(parents=True, exist_ok=True)
     copy.write_text(HOOK.read_text())
-    gate = tmp_path / "plugin" / "pi" / "extensions" / "ckg" / "gate.json"
-    gate.parent.mkdir(parents=True, exist_ok=True)
-    gate.write_text((HOOK.parent.parent / "pi" / "extensions" / "ckg" / "gate.json").read_text())
     env = {"CKG_CLI": "", "PATH": "/nonexistent", "HOME": str(tmp_path / "home")}
     payload = {"prompt": PROMPT, "cwd": str(project)}
 
@@ -109,7 +107,7 @@ def test_missing_cli_gives_install_guidance_once_even_without_a_cache(project, t
     assert "not installed" in first["hookSpecificOutput"]["additionalContext"]
     assert first["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
     assert _run_hook(payload, env, hook=copy) == {}
-    assert (project / ".ckg" / ".gitignore").read_text() == "*\n"
+    assert not (project / ".ckg").exists()
 
 
 @pytest.mark.parametrize("value", ["0", "false", "FALSE", "off"])
@@ -125,6 +123,11 @@ def test_project_setting_disables_injection(project, cli):
     assert _run_hook({"prompt": PROMPT, "cwd": str(project)}, {"CKG_CLI": cli}) == {}
 
 
+@pytest.mark.parametrize("prompt", ["rate limiter is too strict", "why does limit_rate sleep?"])
+def test_symptoms_without_coding_words_get_the_map(project, cli, prompt):
+    assert "rate_limiter.py" in _context_after_background_build(project, cli, prompt)
+
+
 def test_non_coding_prompt_is_ignored(project, cli):
     _context_after_background_build(project, cli)
     out = _run_hook({"prompt": "what is the capital of France?", "cwd": str(project)}, {"CKG_CLI": cli})
@@ -136,10 +139,10 @@ def test_worktree_git_file_marks_the_project_root(tmp_path, cli):
     write_files(root, {".git": "gitdir: /elsewhere\n", "pkg/rate_limiter.py": "def limit_rate(): pass\n"})
     payload = {"prompt": PROMPT, "cwd": str(root / "pkg")}
     deadline = time.time() + 30
-    while time.time() < deadline and not (root / ".ckg" / "code_graph.json").exists():
+    while time.time() < deadline and not cache_path(root).exists():
         _run_hook(payload, {"CKG_CLI": cli})
         time.sleep(0.1)
-    assert (root / ".ckg" / "code_graph.json").exists()
+    assert cache_path(root).exists()
 
 
 @pytest.mark.parametrize("stdin", ["", "not json", "[]", '{"prompt": 5}'])
@@ -148,22 +151,3 @@ def test_garbage_input_yields_empty_output(stdin):
         [sys.executable, str(HOOK)], input=stdin, capture_output=True, text=True, timeout=30
     )
     assert proc.returncode == 0 and json.loads(proc.stdout) == {}
-
-
-def test_hook_reads_the_shared_gate_file():
-    """The keyword gate, preamble and markers live in one JSON file shared with pi."""
-    import importlib.util
-
-    gate_path = HOOK.parent.parent / "pi" / "extensions" / "ckg" / "gate.json"
-    gate = json.loads(gate_path.read_text(encoding="utf-8"))
-    spec = importlib.util.spec_from_file_location("ckg_before_prompt", HOOK)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert list(module.CODING_KEYWORDS) == gate["codingKeywords"]
-    assert [pattern.pattern for pattern in module.CODING_PATTERNS] == gate["codingPatterns"]
-    assert module.MAX_QUERY_CHARS == gate["maxQueryChars"]
-    assert module.PREAMBLE == gate["preamble"]
-    assert list(module.MARKERS) == gate["markers"]
-    assert module.is_coding_prompt("implement a fix for the rate limiter bug")
-    assert not module.is_coding_prompt("what is the capital of France?")

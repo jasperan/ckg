@@ -1,8 +1,7 @@
-"""Personalized PageRank for code graphs.
+"""Personalized PageRank for code graphs, sparse, in NumPy.
 
-Sparse NumPy implementation used as the structural ranking layer: lexical
-anchors say where the query lands, PPR says what is structurally close to
-those anchors.
+Lexical ranking says which files a query talks about; PageRank restarted at
+those files says what is structurally close to them.
 
 Relevance has to travel against an edge as well as along it — the callers of
 a function matter when it changes, and a matched symbol should lift the file
@@ -12,19 +11,66 @@ per edge kind and direction.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import numpy as np
 
 # (weight along the edge, weight against it)
 EDGE_WEIGHTS: dict[str, tuple[float, float]] = {
     "contains": (0.5, 1.0),  # file → symbol; a symbol speaks strongly for its file
-    "import": (1.0, 0.5),    # importer → imported
-    "call": (1.0, 0.7),      # caller → callee
-    "co_edit": (1.0, 1.0),   # undirected
+    "import": (1.0, 0.5),  # importer → imported
+    "call": (1.0, 0.7),  # caller → callee
+    "co_edit": (1.0, 1.0),  # undirected
 }
 _DEFAULT_WEIGHT = (1.0, 0.5)
 # Files that changed together five times are not five times as related as a
 # pair that did once.
 _MAX_EDGE_MULTIPLIER = 3.0
+
+
+def power_iteration(
+    src: np.ndarray,
+    dst: np.ndarray,
+    weight: np.ndarray,
+    restart: np.ndarray,
+    *,
+    alpha: float,
+    iters: int = 50,
+    tol: float = 1e-9,
+) -> np.ndarray:
+    """Personalized PageRank over weighted directed edges.
+
+    ``restart`` sums to 1. The walk follows an edge with probability ``alpha``
+    and jumps back to ``restart`` otherwise; a node without outgoing edges
+    always jumps back. The result is a probability distribution.
+    """
+    n = len(restart)
+    out_weight = np.bincount(src, weights=weight, minlength=n)
+    dangling = out_weight == 0.0
+    transition = weight / out_weight[src] if len(weight) else weight
+    rank = restart.copy()
+    for _ in range(iters):
+        spread = np.bincount(dst, weights=rank[src] * transition, minlength=n)
+        updated = alpha * (spread + rank[dangling].sum() * restart) + (1.0 - alpha) * restart
+        moved = np.abs(updated - rank).sum()
+        rank = updated
+        if moved < tol:
+            break
+    return rank
+
+
+def edge_arrays(edges: Iterable[tuple[int, int, str, float]]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(source, target, kind, count) edges as arrays, each walked both ways."""
+    src: list[int] = []
+    dst: list[int] = []
+    weights: list[float] = []
+    for a, b, kind, count in edges:
+        forward, backward = EDGE_WEIGHTS.get(kind, _DEFAULT_WEIGHT)
+        scale = min(float(count), _MAX_EDGE_MULTIPLIER)
+        src += (a, b)
+        dst += (b, a)
+        weights += (forward * scale, backward * scale)
+    return np.array(src, dtype=np.intp), np.array(dst, dtype=np.intp), np.array(weights, dtype=np.float64)
 
 
 def personalized_pagerank(
@@ -56,44 +102,17 @@ def personalized_pagerank(
     nodes = list(graph.get("nodes", {}))
     if not nodes:
         return {}
-    idx = {node: i for i, node in enumerate(nodes)}
-    n = len(nodes)
-
-    src_ix: list[int] = []
-    dst_ix: list[int] = []
-    weights: list[float] = []
-    for edge in graph.get("edges", []):
-        s_i, d_i = idx.get(edge["src"]), idx.get(edge["dst"])
-        if s_i is None or d_i is None or s_i == d_i:
-            continue
-        forward, backward = EDGE_WEIGHTS.get(edge.get("kind", ""), _DEFAULT_WEIGHT)
-        scale = min(float(edge.get("weight", 1.0)), _MAX_EDGE_MULTIPLIER)
-        src_ix += (s_i, d_i)
-        dst_ix += (d_i, s_i)
-        weights += (forward * scale, backward * scale)
-    src_arr = np.asarray(src_ix, dtype=np.intp)
-    dst_arr = np.asarray(dst_ix, dtype=np.intp)
-    w_arr = np.asarray(weights, dtype=np.float64)
-
-    out_weight = np.bincount(src_arr, weights=w_arr, minlength=n)
-    dangling = out_weight == 0.0
-    transition = w_arr / out_weight[src_arr] if len(w_arr) else w_arr
-
-    p = np.zeros(n, dtype=np.float64)
+    index = {node: i for i, node in enumerate(nodes)}
+    edges = (
+        (index[e["src"]], index[e["dst"]], e.get("kind", ""), e.get("weight", 1.0))
+        for e in graph.get("edges", [])
+        if e["src"] in index and e["dst"] in index and e["src"] != e["dst"]
+    )
+    restart = np.zeros(len(nodes), dtype=np.float64)
     for node, weight in seed_weights.items():
-        i = idx.get(node)
-        if i is not None and weight > 0:
-            p[i] = weight
-    total = p.sum()
-    p = p / total if total > 0 else np.full(n, 1.0 / n)
-
-    r = p.copy()
-    for _ in range(iters):
-        spread = np.bincount(dst_arr, weights=r[src_arr] * transition, minlength=n)
-        nxt = alpha * (spread + r[dangling].sum() * p) + (1.0 - alpha) * p
-        moved = np.abs(nxt - r).sum()
-        r = nxt
-        if moved < tol:
-            break
-
-    return {nodes[i]: float(r[i]) for i in range(n)}
+        if node in index and weight > 0:
+            restart[index[node]] = weight
+    total = restart.sum()
+    restart = restart / total if total > 0 else np.full(len(nodes), 1.0 / len(nodes))
+    rank = power_iteration(*edge_arrays(edges), restart, alpha=alpha, iters=iters, tol=tol)
+    return dict(zip(nodes, rank.tolist(), strict=True))

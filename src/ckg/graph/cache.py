@@ -1,14 +1,16 @@
-"""On-disk graph cache: ``<project>/.ckg/code_graph.json``.
+"""On-disk graph cache, one directory per project below ``~/.cache/ckg``.
+
+It lies outside the project on purpose: a repository cannot bring its own
+graph along, a read-only checkout works, and nothing needs ignoring in git.
 
 The cache records a fingerprint of the sources it was built from, so a reader
 can tell when it has gone stale. Rebuilding can take seconds on a large
 project, which is too long to block an agent prompt, so a stale cache is
 still served while a detached process rebuilds it for the next prompt.
 
-Rebuilds are incremental: per-file parse results live in
-``<cache dir>/parse_cache.json`` keyed by path, size and mtime, and co-edit
-edges are refreshed from the last built git HEAD instead of re-reading the
-whole history.
+Rebuilds are incremental: per-file parse results live next to the graph,
+keyed by path, size and mtime, and co-change counts are refreshed from the
+last built git HEAD instead of re-reading the whole history.
 """
 
 from __future__ import annotations
@@ -16,66 +18,85 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-from ckg.graph.builder import attach_indexes, validate_graph
-from ckg.graph.parser import (
-    CACHE_VERSION,
-    SCHEMA_VERSION,
-    _detect_co_edits,
-    _iter_source_files,
-    _rel,
-    parse_tree_cached,
-)
+from ckg.graph.builder import CodeGraph, attach_indexes, validate_graph
+from ckg.graph.discovery import resolution_files, source_files
+from ckg.graph.facts import FileFacts, file_from_dict
+from ckg.graph.history import CoEdits, detect_co_edits
+from ckg.graph.parser import CACHE_VERSION, SCHEMA_VERSION, parse_tree_cached
 
-CACHE_DIR = ".ckg"
 CACHE_FILE = "code_graph.json"
 PARSE_CACHE_FILE = "parse_cache.json"
+BUILD_LOG = "build.log"
 _LOCK_FILE = "build.lock"
+_ROOT_FILE = "root"
 # A build that has not finished after this long is assumed dead.
 _LOCK_MAX_AGE_S = 15 * 60
 
 
+class CacheNotWritten(OSError):
+    """The graph was built but could not be stored; it is in ``graph``."""
+
+    def __init__(self, error: OSError, graph: dict) -> None:
+        super().__init__(error.errno, error.strerror, error.filename)
+        self.graph = graph
+
+
+def cache_home() -> Path:
+    if explicit := os.environ.get("CKG_CACHE_DIR"):
+        return Path(explicit)
+    # Without a home directory (some containers) this is "~", which is not
+    # writable below the root: graphs are then built in memory.
+    return (
+        Path(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache").replace("~", "/~", 1)) / "ckg"
+    )
+
+
+def cache_dir(root: Path) -> Path:
+    """Where the project at ``root`` is cached. pi/extensions/ckg/project.ts
+    computes the same path."""
+    path = os.path.realpath(root)
+    digest = hashlib.sha256(os.fsencode(path)).hexdigest()[:12]
+    return cache_home() / f"{re.sub(r'[^A-Za-z0-9._-]', '_', os.path.basename(path))[:40]}-{digest}"
+
+
 def cache_path(root: Path) -> Path:
-    return Path(root) / CACHE_DIR / CACHE_FILE
+    return cache_dir(root) / CACHE_FILE
 
 
-def source_fingerprint(tree: Path, *, paths: list[Path] | None = None) -> str:
-    """Digest of the source files (path, size, mtime) and the git HEAD.
+def source_fingerprint(tree: Path, *, rels: list[str] | None = None) -> str:
+    """Digest of the source files and the configuration that import resolution
+    depends on (path, size, mtime), and the git HEAD.
 
-    HEAD is part of it because co-edit edges come from history: a commit
+    HEAD is part of it because co-change edges come from history: a commit
     changes them without touching any file's mtime.
     """
     digest = hashlib.sha1(usedforsecurity=False)
-    for path in paths if paths is not None else _iter_source_files(tree):
+    for rel in (*(rels if rels is not None else source_files(tree)), *resolution_files(tree)):
         try:
-            st = path.stat()
+            st = os.stat(f"{tree}/{rel}")
         except OSError:
             continue
-        digest.update(f"{path.relative_to(tree).as_posix()}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
-    head = _git_head(tree)
-    if head:
+        digest.update(f"{rel}\0{st.st_size}\0{st.st_mtime_ns}\n".encode("utf-8", "surrogateescape"))
+    if head := _git_head(tree):
         digest.update(head.encode())
     return digest.hexdigest()
 
 
-def _ensure_cache_dir(path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    ignore = path.parent / ".gitignore"
-    if path.parent.name == CACHE_DIR and not ignore.exists():
-        ignore.write_text("*\n")
-
-
 def _write_json_atomic(path: Path, data: dict) -> None:
-    _ensure_cache_dir(path)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, separators=(",", ":"), ensure_ascii=False)
+        with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as fh:
+            # dumps, not dump: only dumps uses the C encoder for the whole document
+            fh.write(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
             fh.write("\n")
         os.replace(tmp, path)
     except BaseException:
@@ -87,17 +108,13 @@ def _write_json_atomic(path: Path, data: dict) -> None:
 
 
 def write_graph(path: Path, graph: dict) -> None:
-    """Write the graph atomically, so a reader never sees a partial file.
-
-    A ``.ckg`` directory created here gets a ``.gitignore`` covering itself:
-    the cache belongs to the machine, not to the repository.
-    """
+    """Write the graph atomically, so a reader never sees a partial file."""
     _write_json_atomic(Path(path), graph)
 
 
 def _read_json(path: Path) -> dict | None:
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(Path(path).read_text(encoding="utf-8", errors="surrogateescape"))
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -110,10 +127,8 @@ def read_graph(path: Path) -> dict:
     usable ckg graph (corrupt JSON, wrong shape, or an older schema).
     """
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(Path(path).read_text(encoding="utf-8", errors="surrogateescape"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"invalid ckg graph: {exc}") from exc
-    except UnicodeDecodeError as exc:
         raise ValueError(f"invalid ckg graph: {exc}") from exc
     return validate_graph(data)
 
@@ -143,75 +158,99 @@ def _is_ancestor(tree: Path, old: str, new: str) -> bool:
     return result.returncode == 0
 
 
-def _cached_co_edits(
-    tree: Path, prev_cache: dict | None, head: str | None, known: set[str], pkg_root: str
-) -> dict[tuple[str, str], int] | None:
-    """Co-edit edges for the current HEAD, or None when a full scan is needed.
+def _co_edits_from(table: object) -> CoEdits | None:
+    """Co-change counts as stored by ``_co_edits_table``, or None if unusable."""
+    try:
+        pairs = {(str(a), str(b)): int(n) for a, b, n in table["pairs"]}  # type: ignore[index]
+        commits = {str(f): int(n) for f, n in table["commits"].items()}  # type: ignore[index]
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return CoEdits(pairs, commits)
 
-    An unchanged HEAD reuses the cached table; a descendant HEAD only scans
-    the commits since the cached one and merges the new pairs in.
+
+def _co_edits_table(co_edits: CoEdits) -> dict:
+    return {"pairs": [[a, b, n] for (a, b), n in sorted(co_edits.pairs.items())], "commits": co_edits.commits}
+
+
+def _refreshed_co_edits(tree: Path, prev_cache: dict | None, head: str | None, known: set[str]) -> CoEdits:
+    """Co-change counts at ``head``, reading only the commits since the cached
+    ones when history moved forward from there."""
+    if prev_cache and prev_cache.get("v") == CACHE_VERSION and head:
+        prev_head = prev_cache.get("head")
+        cached = _co_edits_from(prev_cache.get("co_edits"))
+        # A file created since then has history the cached table left out.
+        if cached is not None and isinstance(prev_head, str) and known <= set(prev_cache.get("known", ())):
+            if prev_head == head:
+                return cached
+            if _is_ancestor(tree, prev_head, head):
+                return cached.merged(detect_co_edits(tree, since=prev_head, known_files=known))
+    return detect_co_edits(tree, known_files=known)
+
+
+def build_and_store(
+    tree: Path, *, pkg_root: str, output: Path | None = None, semantic: bool = False, jobs: int = 1
+) -> dict:
+    """Build the graph for ``tree`` and write it to ``output`` (default: the cache).
+
+    Raises CacheNotWritten, which carries the graph, when it cannot be stored.
     """
-    if not prev_cache or prev_cache.get("v") != CACHE_VERSION:
-        return None
-    if prev_cache.get("pkg_root") != pkg_root:
-        return None
-    prev_head = prev_cache.get("head")
-    raw = prev_cache.get("co_edits")
-    if not isinstance(prev_head, str) or not isinstance(raw, list) or not head:
-        return None
-    edges: dict[tuple[str, str], int] = {}
-    for item in raw:
-        if (
-            isinstance(item, list)
-            and len(item) == 3
-            and isinstance(item[0], str)
-            and isinstance(item[1], str)
-            and isinstance(item[2], int)
-            and item[2] > 0
-        ):
-            a, b, count = item
-            if a in known and b in known:
-                edges[(a, b)] = count
-    if prev_head == head:
-        return edges
-    if not _is_ancestor(tree, prev_head, head):
-        return None
-    for pair, count in _detect_co_edits(tree, since=prev_head, known_files=known).items():
-        edges[pair] = edges.get(pair, 0) + count
-    return edges
-
-
-def build_and_store(tree: Path, *, pkg_root: str, output: Path | None = None, semantic: bool = False) -> dict:
-    """Build the graph for ``tree`` and write it to ``output`` (default: the cache)."""
     tree = Path(tree)
     output = Path(output) if output else cache_path(tree)
     parse_cache_file = output.parent / PARSE_CACHE_FILE
     prev_cache = _read_json(parse_cache_file)
-    paths = _iter_source_files(tree)
-    rels = [_rel(tree, p) for p in paths]
-    known = set(rels)
+    rels = source_files(tree)
     head = _git_head(tree)
-    co_edits = _cached_co_edits(tree, prev_cache, head, known, pkg_root)
-    if co_edits is None:
-        co_edits = _detect_co_edits(tree, known_files=known)
-    graph, file_cache = parse_tree_cached(
-        tree,
-        pkg_root=pkg_root,
-        file_cache=prev_cache,
-        co_edits=co_edits,
-        paths=paths,
+    # Taken before parsing: an edit made meanwhile leaves the graph stale, not wrong.
+    fingerprint = source_fingerprint(tree, rels=rels)
+    co_edits = _refreshed_co_edits(tree, prev_cache, head, set(rels))
+    parsed = parse_tree_cached(
+        tree, pkg_root=pkg_root, file_cache=prev_cache, co_edits=co_edits, rels=rels, jobs=jobs
     )
-    attach_indexes(graph, semantic=semantic)
-    graph["meta"]["fingerprint"] = source_fingerprint(tree, paths=paths)
-    write_graph(output, graph)
-    file_cache["head"] = head
-    file_cache["co_edits"] = [[a, b, count] for (a, b), count in sorted(co_edits.items())]
-    _write_json_atomic(parse_cache_file, file_cache)
+    graph = attach_indexes(parsed.graph, parsed.terms, semantic=semantic)
+    graph["meta"]["fingerprint"] = fingerprint
+    cache = {**parsed.cache, "head": head, "known": rels, "co_edits": _co_edits_table(co_edits)}
+    try:
+        write_graph(output, graph)
+        _write_json_atomic(parse_cache_file, cache)
+        if output == cache_path(tree):
+            (output.parent / _ROOT_FILE).write_text(os.path.realpath(tree), errors="surrogateescape")
+    except OSError as exc:
+        raise CacheNotWritten(exc, graph) from exc
+    _forget_deleted_projects(cache_home(), keep=output.parent)
     return graph
 
 
-def is_stale(graph: dict, tree: Path) -> bool:
-    meta = graph.get("meta", {})
+def _forget_deleted_projects(home: Path, *, keep: Path) -> None:
+    """Remove the caches of projects that are no longer there."""
+    try:
+        entries = [e for e in home.iterdir() if e != keep and not e.is_symlink()]
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            root = (entry / _ROOT_FILE).read_text(errors="surrogateescape")
+        except OSError:  # another user's, or not a project
+            continue
+        # An unmounted disk or an unreachable home is not a deleted project.
+        if root and not os.path.exists(root) and os.path.isdir(os.path.dirname(root)):
+            shutil.rmtree(entry, ignore_errors=True)
+
+
+def cached_facts(tree: Path) -> dict[str, FileFacts]:
+    """What every file of the project contributes, as of the last build."""
+    entries = (_read_json(cache_dir(tree) / PARSE_CACHE_FILE) or {}).get("files")
+    out = {}
+    for rel, entry in entries.items() if isinstance(entries, dict) else ():
+        try:
+            out[rel] = file_from_dict(entry["info"])
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    return out
+
+
+def is_stale(meta: dict, tree: Path) -> bool:
+    """Whether a graph with this ``meta`` was built from other sources than
+    ``tree`` holds now, or by another version."""
     return meta.get("schema") != SCHEMA_VERSION or meta.get("fingerprint") != source_fingerprint(Path(tree))
 
 
@@ -227,38 +266,29 @@ def spawn_background_build(
     output = Path(output) if output else cache_path(tree)
     lock = output.parent / _LOCK_FILE
     try:
-        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if lock.exists() and time.time() - lock.stat().st_mtime > _LOCK_MAX_AGE_S:
             lock.unlink()
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         os.close(fd)
     except OSError:  # includes FileExistsError: a build is in flight
         return False
-    cmd = [
-        sys.executable,
-        "-m",
-        "ckg.cli.main",
-        "build",
-        str(tree),
-        "--pkg-root",
-        pkg_root,
-        "--output",
-        str(output),
-        "--quiet",
-        "--lock",
-        str(lock),
-    ]
+    # -P and a neutral directory: nothing in the project may be imported.
+    cmd = [sys.executable, "-P", "-m", "ckg", "build", os.path.abspath(tree), "--pkg-root", pkg_root]
+    cmd += ["--output", os.path.abspath(output), "--quiet", "--lock", os.path.abspath(lock)]
     if semantic:
         cmd.append("--semantic")
     try:
-        subprocess.Popen(
-            cmd,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-            close_fds=True,
-        )
+        with open(output.parent / BUILD_LOG, "wb") as log:
+            subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                cwd=output.parent,
+                start_new_session=True,
+                close_fds=True,
+            )
     except OSError:
         lock.unlink(missing_ok=True)
         return False
@@ -266,12 +296,12 @@ def spawn_background_build(
 
 
 class GraphMemo:
-    """In-process cache of validated graphs, keyed by path and file stamp."""
+    """In-process cache of loaded graphs, keyed by path and file stamp."""
 
     def __init__(self) -> None:
-        self._entries: dict[Path, tuple[tuple[int, int], dict]] = {}
+        self._entries: dict[Path, tuple[tuple[int, int], CodeGraph]] = {}
 
-    def get(self, path: Path) -> dict | None:
+    def get(self, path: Path) -> CodeGraph | None:
         path = Path(path)
         try:
             st = path.stat()
@@ -283,14 +313,14 @@ class GraphMemo:
         if entry is not None and entry[0] == stamp:
             return entry[1]
         try:
-            graph = read_graph(path)
+            graph = CodeGraph.trusted(read_graph(path))
         except (OSError, ValueError):
             self._entries.pop(path, None)
             return None
         self._entries[path] = (stamp, graph)
         return graph
 
-    def put(self, path: Path, graph: dict) -> None:
+    def put(self, path: Path, graph: CodeGraph) -> None:
         path = Path(path)
         try:
             st = path.stat()

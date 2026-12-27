@@ -220,9 +220,7 @@ def oracle_summary() -> dict:
         with pool.acquire() as conn:
             cur = conn.cursor()
             nodes_table, edges_table = _tables(cfg["table_prefix"])
-            graph_name = require_identifier(
-                cfg["graph_name"], kind="graph name", allow_qualified=True
-            )
+            graph_name = require_identifier(cfg["graph_name"], kind="graph name", allow_qualified=True)
             cur.execute(f"select count(*) from {nodes_table} where domain = :d", d=cfg["domain"])
             summary["nodes"] = cur.fetchone()[0]
             cur.execute(f"select count(*) from {edges_table} where domain = :d", d=cfg["domain"])
@@ -230,9 +228,9 @@ def oracle_summary() -> dict:
             # Unquoted identifiers are stored upper-case in the dictionary.
             owner, _, name = graph_name.rpartition(".")
             cur.execute(
-                "select count(*) from all_property_graphs "
-                "where graph_name = :g and owner = nvl(:o, user)",
-                g=name.upper(), o=owner.upper() or None,
+                "select count(*) from all_property_graphs where graph_name = :g and owner = nvl(:o, user)",
+                g=name.upper(),
+                o=owner.upper() or None,
             )
             summary["property_graph"] = cur.fetchone()[0] > 0
     except Exception as exc:

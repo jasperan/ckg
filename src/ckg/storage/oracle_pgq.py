@@ -23,12 +23,43 @@ _QUALIFIED_IDENTIFIER_RE = re.compile(_IDENTIFIER_PART + r"(?:\." + _IDENTIFIER_
 _IDENTIFIER_MAX = 128
 # Reserved words that are plausible as a graph name or prefix and would turn
 # the DDL below into a syntax error instead of a clear message.
-_RESERVED = frozenset({
-    "ALL", "AND", "AS", "BY", "CREATE", "DELETE", "DROP", "FOR", "FROM", "GRANT",
-    "GROUP", "IN", "INDEX", "INSERT", "INTO", "IS", "NOT", "NULL", "OF", "ON",
-    "OR", "ORDER", "SELECT", "SET", "TABLE", "TO", "UNION", "UPDATE", "USER",
-    "VALUES", "VIEW", "WHERE", "WITH",
-})
+_RESERVED = frozenset(
+    {
+        "ALL",
+        "AND",
+        "AS",
+        "BY",
+        "CREATE",
+        "DELETE",
+        "DROP",
+        "FOR",
+        "FROM",
+        "GRANT",
+        "GROUP",
+        "IN",
+        "INDEX",
+        "INSERT",
+        "INTO",
+        "IS",
+        "NOT",
+        "NULL",
+        "OF",
+        "ON",
+        "OR",
+        "ORDER",
+        "SELECT",
+        "SET",
+        "TABLE",
+        "TO",
+        "UNION",
+        "UPDATE",
+        "USER",
+        "VALUES",
+        "VIEW",
+        "WHERE",
+        "WITH",
+    }
+)
 
 # Column sizes of the node/edge tables (bytes).
 _ID_MAX_BYTES = 256
@@ -70,9 +101,7 @@ def _tables(table_prefix: str) -> tuple[str, str]:
 
 def _require_domain(domain: str) -> str:
     if not isinstance(domain, str) or not domain or len(domain.encode()) > _DOMAIN_MAX_BYTES:
-        raise ValueError(
-            f"invalid domain {domain!r}: must be 1..{_DOMAIN_MAX_BYTES} bytes"
-        )
+        raise ValueError(f"invalid domain {domain!r}: must be 1..{_DOMAIN_MAX_BYTES} bytes")
     return domain
 
 
@@ -86,6 +115,7 @@ def _require_pool(mem):
 # --------------------------------------------------------------------------- #
 # Schema
 # --------------------------------------------------------------------------- #
+
 
 def ensure_schema(mem, *, table_prefix: str = DEFAULT_TABLE_PREFIX) -> None:
     """Create the node and edge tables when they do not exist yet, and add
@@ -115,14 +145,11 @@ def ensure_schema(mem, *, table_prefix: str = DEFAULT_TABLE_PREFIX) -> None:
     with pool.acquire() as conn:
         cur = conn.cursor()
         for table, statement in ddl.items():
-            cur.execute(
-                "SELECT COUNT(*) FROM user_tables WHERE table_name = :t", t=table.upper()
-            )
+            cur.execute("SELECT COUNT(*) FROM user_tables WHERE table_name = :t", t=table.upper())
             if cur.fetchone()[0] == 0:
                 cur.execute(statement)
         cur.execute(
-            "SELECT COUNT(*) FROM user_tab_columns "
-            "WHERE table_name = :t AND column_name = 'WEIGHT'",
+            "SELECT COUNT(*) FROM user_tab_columns WHERE table_name = :t AND column_name = 'WEIGHT'",
             t=edges_table.upper(),
         )
         if cur.fetchone()[0] == 0:
@@ -165,6 +192,7 @@ def create_property_graph(
 # Store / load
 # --------------------------------------------------------------------------- #
 
+
 def _fits(value: str) -> bool:
     return len(value.encode()) <= _ID_MAX_BYTES
 
@@ -191,18 +219,17 @@ def replace_domain_graph(
     domain = _require_domain(domain)
     pool = _require_pool(mem)
 
-    node_rows = {
-        n["id"]: (n["id"], domain, n.get("text", ""))
-        for n in nodes
-        if _fits(n["id"])
-    }
+    node_rows = {n["id"]: (n["id"], domain, n.get("text", "")) for n in nodes if _fits(n["id"])}
     edge_rows = {
         (e["src"], e["dst"], e["kind"]): (
-            e["src"], e["dst"], e["kind"], float(e.get("weight", 1)), domain,
+            e["src"],
+            e["dst"],
+            e["kind"],
+            float(e.get("weight", 1)),
+            domain,
         )
         for e in edges
-        if e["src"] in node_rows and e["dst"] in node_rows
-        and len(e["kind"].encode()) <= _KIND_MAX_BYTES
+        if e["src"] in node_rows and e["dst"] in node_rows and len(e["kind"].encode()) <= _KIND_MAX_BYTES
     }
 
     with pool.acquire() as conn:
@@ -211,13 +238,13 @@ def replace_domain_graph(
             cur.execute(f"DELETE FROM {edges_table} WHERE domain = :d", d=domain)
             cur.execute(f"DELETE FROM {nodes_table} WHERE domain = :d", d=domain)
             _insert_batches(
-                cur, f"INSERT INTO {nodes_table} (id, domain, text) VALUES (:1, :2, :3)",
+                cur,
+                f"INSERT INTO {nodes_table} (id, domain, text) VALUES (:1, :2, :3)",
                 list(node_rows.values()),
             )
             _insert_batches(
                 cur,
-                f"INSERT INTO {edges_table} (src, dst, kind, weight, domain) "
-                "VALUES (:1, :2, :3, :4, :5)",
+                f"INSERT INTO {edges_table} (src, dst, kind, weight, domain) VALUES (:1, :2, :3, :4, :5)",
                 list(edge_rows.values()),
             )
             conn.commit()
@@ -229,7 +256,7 @@ def replace_domain_graph(
 
 def _insert_batches(cur, sql: str, rows: list[tuple]) -> None:
     for start in range(0, len(rows), _BATCH_ROWS):
-        cur.executemany(sql, rows[start:start + _BATCH_ROWS])
+        cur.executemany(sql, rows[start : start + _BATCH_ROWS])
 
 
 def load_graph(mem, *, domain: str, table_prefix: str = DEFAULT_TABLE_PREFIX) -> dict:
@@ -239,9 +266,7 @@ def load_graph(mem, *, domain: str, table_prefix: str = DEFAULT_TABLE_PREFIX) ->
     pool = _require_pool(mem)
     with pool.acquire() as conn:
         cur = conn.cursor()
-        cur.execute(
-            f"SELECT id, text FROM {nodes_table} WHERE domain = :d ORDER BY id", d=domain
-        )
+        cur.execute(f"SELECT id, text FROM {nodes_table} WHERE domain = :d ORDER BY id", d=domain)
         nodes = {}
         for nid, text in cur:
             if text is not None and not isinstance(text, str):
@@ -249,8 +274,7 @@ def load_graph(mem, *, domain: str, table_prefix: str = DEFAULT_TABLE_PREFIX) ->
             kind = "file" if nid.startswith("file:") else "sym" if nid.startswith("sym:") else "node"
             nodes[nid] = {"id": nid, "kind": kind, "text": text or ""}
         cur.execute(
-            f"SELECT src, dst, kind, weight FROM {edges_table} WHERE domain = :d "
-            "ORDER BY kind, src, dst",
+            f"SELECT src, dst, kind, weight FROM {edges_table} WHERE domain = :d ORDER BY kind, src, dst",
             d=domain,
         )
         edges = []
@@ -265,6 +289,7 @@ def load_graph(mem, *, domain: str, table_prefix: str = DEFAULT_TABLE_PREFIX) ->
 # --------------------------------------------------------------------------- #
 # Traversal
 # --------------------------------------------------------------------------- #
+
 
 def match_neighborhood_bulk(
     mem,
@@ -296,7 +321,7 @@ def match_neighborhood_bulk(
         for h in range(1, int(hops) + 1):
             chain = "".join(f" -[]- (n{i})" for i in range(h - 1)) + " -[]- (w)"
             for start in range(0, len(anchors), _IN_LIST_MAX):
-                chunk = anchors[start:start + _IN_LIST_MAX]
+                chunk = anchors[start : start + _IN_LIST_MAX]
                 binds = {f"a{i}": anchor for i, anchor in enumerate(chunk)}
                 in_list = ", ".join(f":{name}" for name in binds)
                 sql = f"""

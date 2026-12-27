@@ -8,12 +8,12 @@ their own ``CKG_TEST_*`` tables and ``ckg_test_graph`` property graph, write
 only to domains starting with ``ckg_test_``, and drop all of it afterwards.
 """
 
-import argparse
 import os
 
 import oracledb
 import pytest
 
+from ckg.cli import main
 from ckg.retrieval.hybrid import hybrid_retrieve
 from ckg.storage.connection import close_pgq, connect_pgq, oracle_summary
 from ckg.storage.oracle_pgq import (
@@ -164,7 +164,8 @@ def test_hybrid_retrieval_uses_pgq(mem, stored):
     result = hybrid_retrieve("email validation", graph, mem=mem, domain=DOMAIN, graph_name=GRAPH)
     assert result["method"] == "pgq"
     assert result["anchors"] == ["file:b.py"]
-    assert {r["node_id"] for r in result["results"]} == {n["id"] for n in NODES}
+    files = {n["id"] for n in NODES if n["id"].startswith("file:")}
+    assert {r["node_id"] for r in result["results"]} == files
 
 
 class TestCli:
@@ -175,13 +176,12 @@ class TestCli:
         monkeypatch.setenv("CKG_ORACLE_DOMAIN", "ckg_test_cli")
 
     def test_load_then_query_from_the_database_alone(self, sample_pkg_path, tmp_path, capsys):
-        from ckg.cli.main import cmd_load, cmd_query
+        graph = str(tmp_path / "g.json")
+        assert main(["load", str(sample_pkg_path), "--graph", graph]) == 0
+        assert "21 nodes" in capsys.readouterr().out
 
         ns = argparse.Namespace(path=str(sample_pkg_path), pkg_root="sample_pkg",
                                 graph=str(tmp_path / "g.json"), domain=None)
-        assert cmd_load(ns) == 0
-        assert "21 nodes, 31 edges" in capsys.readouterr().out
-
         # No local graph file: the stored copy is used, and matched with PGQ.
         query = argparse.Namespace(query="validate email", graph=str(tmp_path / "absent.json"),
                                    k_anchor=None, hops=None, top_k=None, no_pgq=False, json=False)

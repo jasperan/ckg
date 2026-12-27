@@ -1,18 +1,32 @@
-"""Graph builder — build the graph, hold it in memory, render structure maps.
+"""Build the code graph and hold it in memory.
 
-``build_graph`` is the single entry point that turns a source tree into the
-graph dict stored in ``.ckg/code_graph.json``: parsed nodes and edges plus the
-lexical index used for anchor selection. ``CodeGraph`` wraps such a dict for
-neighbourhood queries, and ``render_structure_map`` produces the compact
-markdown map that agents receive.
+``build_graph`` turns a source tree into the graph dict stored in
+``code_graph.json``: parsed nodes and edges plus the lexical index.
+``CodeGraph`` wraps such a dict and derives, once, the lookups that retrieval,
+impact analysis and the structure map share.
 """
 
 from __future__ import annotations
 
-import unicodedata
-from collections import defaultdict, deque
+from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ckg.retrieval.lexical import LexicalIndex
+
+
+_NODE_TYPES: dict[str, type] = {
+    **dict.fromkeys(("id", "kind", "text", "signature", "doc", "lang"), str),
+    **dict.fromkeys(("line", "end", "commits"), int),
+    "more": list,
+}
+
+
+CALLS = ("call", "possible_call")
+USES = (*CALLS, "reference")
 
 
 def validate_graph(data: object) -> dict:
@@ -30,107 +44,233 @@ def validate_graph(data: object) -> dict:
         raise ValueError("invalid ckg graph: 'nodes' must be an object")
     if not isinstance(edges, list):
         raise ValueError("invalid ckg graph: 'edges' must be a list")
+    # Runs on every load, over every node and edge: exact type checks, which are
+    # all JSON can produce, instead of isinstance.
     for nid, node in nodes.items():
-        if not isinstance(node, dict) or not isinstance(node.get("text", ""), str):
+        if type(node) is not dict:
             raise ValueError(f"invalid ckg graph: malformed node {nid!r}")
-        if "line" in node and (
-            not isinstance(node["line"], int) or isinstance(node["line"], bool) or node["line"] < 0
-        ):
-            raise ValueError(f"invalid ckg graph: malformed node {nid!r}")
-        for key in ("signature", "doc", "lang"):
-            if key in node and not isinstance(node[key], str):
+        for key, value in node.items():
+            # No count is negative: lines, and commits touching a file.
+            wrong_type = type(value) is not _NODE_TYPES.get(key, type(value))
+            if wrong_type or (isinstance(value, int) and value < 0):
                 raise ValueError(f"invalid ckg graph: malformed node {nid!r}")
     for edge in edges:
-        if not (
-            isinstance(edge, dict)
-            and isinstance(edge.get("src"), str)
-            and isinstance(edge.get("dst"), str)
-            and isinstance(edge.get("kind"), str)
-            and isinstance(edge.get("weight", 1), (int, float))
+        if (
+            type(edge) is not dict
+            or type(edge.get("src")) is not str
+            or type(edge.get("dst")) is not str
+            or type(edge.get("kind")) is not str
+            or type(edge.get("weight", 1)) not in (int, float)
+            or type(edge.get("line", 0)) is not int
         ):
             raise ValueError(f"invalid ckg graph: malformed edge {edge!r}")
-    if not isinstance(data.get("meta", {}), dict):
-        raise ValueError("invalid ckg graph: 'meta' must be an object")
+    meta = data.get("meta", {})
+    if not isinstance(meta, dict) or not isinstance(meta.get("pkg_root", ""), str):
+        raise ValueError("invalid ckg graph: malformed 'meta'")
     if "sem" in data and not isinstance(data["sem"], dict):
         raise ValueError("invalid ckg graph: 'sem' must be an object")
     return data
 
 
+@dataclass(slots=True)
+class Link:
+    """How one file relates to another, seen from the first."""
+
+    imports: int = 0
+    imported_by: int = 0
+    calls: int = 0
+    called_by: int = 0
+    co_edits: int = 0
+
+
 @dataclass
 class CodeGraph:
-    """In-memory representation of a parsed code graph.
+    """A code graph with its derived indexes, each computed on first use."""
 
-    Lightweight wrapper around the parsed nodes and edges with convenience
-    methods for neighborhood queries and structure map rendering.
-    """
-
-    nodes: list[dict] = field(default_factory=list)
+    nodes: dict[str, dict] = field(default_factory=dict)
     edges: list[dict] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
-
-    # Derived indices (built lazily on first access)
-    _node_index: dict[str, dict] | None = field(default=None, repr=False)
-    _adj: dict[str, list[tuple[str, str, str]]] | None = field(default=None, repr=False)
-    _file_adj: dict[str, list[tuple[str, str]]] | None = field(default=None, repr=False)
-
-    @property
-    def n_files(self) -> int:
-        return self.meta.get("n_files", 0)
-
-    @property
-    def n_nodes(self) -> int:
-        return len(self.nodes)
-
-    @property
-    def n_edges(self) -> int:
-        return len(self.edges)
-
-    def _ensure_index(self) -> None:
-        if self._node_index is not None:
-            return
-        self._node_index = {n["id"]: n for n in self.nodes}
-        self._adj = defaultdict(list)
-        self._file_adj = defaultdict(list)
-        for e in self.edges:
-            src, dst, kind = e["src"], e["dst"], e["kind"]
-            self._adj[src].append((dst, kind, "out"))
-            self._adj[dst].append((src, kind, "in"))
-            if src.startswith("file:") and dst.startswith("file:"):
-                self._file_adj[src].append((dst, kind))
-
-    def node(self, node_id: str) -> dict | None:
-        self._ensure_index()
-        return self._node_index.get(node_id)  # type: ignore[union-attr]
-
-    def neighbors(self, node_id: str) -> list[tuple[str, str, str]]:
-        """Return (neighbor_id, edge_kind, direction) for a node."""
-        self._ensure_index()
-        return self._adj.get(node_id, [])  # type: ignore[union-attr]
-
-    def file_neighbors(self, file_id: str) -> list[tuple[str, str]]:
-        """Return (neighbor_file_id, edge_kind) at the file level."""
-        self._ensure_index()
-        return self._file_adj.get(file_id, [])  # type: ignore[union-attr]
-
-    def file_nodes(self) -> list[str]:
-        """All file-level node IDs."""
-        self._ensure_index()
-        return [nid for nid in self._node_index if nid.startswith("file:")]  # type: ignore[union-attr]
+    lex: dict | None = field(default=None, repr=False)
+    sem: dict | None = field(default=None, repr=False)
 
     @classmethod
     def from_dict(cls, data: dict) -> CodeGraph:
         """Wrap a graph dict. Raises ValueError when it is not a ckg graph."""
-        validate_graph(data)
-        nodes = [{**node, "id": nid} for nid, node in data["nodes"].items()]
-        return cls(nodes=nodes, edges=data.get("edges", []), meta=data.get("meta", {}))
+        return cls.trusted(validate_graph(data))
+
+    @classmethod
+    def trusted(cls, data: dict) -> CodeGraph:
+        """Wrap a graph dict that was just built, or validated on reading."""
+        return cls(
+            data["nodes"], data.get("edges", []), data.get("meta", {}), data.get("lex"), data.get("sem")
+        )
+
+    @classmethod
+    def of(cls, graph: dict | CodeGraph) -> CodeGraph:
+        return graph if isinstance(graph, CodeGraph) else cls.from_dict(graph)
+
+    def text(self, node_id: str) -> str:
+        return self.nodes.get(node_id, {}).get("text", "")
+
+    @cached_property
+    def files(self) -> list[str]:
+        """Ids of the file nodes."""
+        return [n for n in self.nodes if n.startswith("file:")]
+
+    @cached_property
+    def lexical(self) -> LexicalIndex:
+        """The stored lexical index, or one made from names and descriptions."""
+        from ckg.retrieval.lexical import LexicalIndex
+
+        return LexicalIndex.from_dict(self.lex, self.nodes) or LexicalIndex.build(self.nodes)
+
+    @cached_property
+    def symbols(self) -> dict[str, list[str]]:
+        """document id → ids of the symbols it defines, in source order."""
+        from ckg.retrieval.lexical import document_of
+
+        out: dict[str, list[str]] = defaultdict(list)
+        for node_id in self.nodes:
+            if node_id.startswith("sym:"):
+                out[document_of(node_id)].append(node_id)
+        return dict(out)
+
+    @cached_property
+    def definitions(self) -> dict[str, list[str]]:
+        """bare symbol name → documents defining it, once per definition."""
+        from ckg.retrieval.lexical import document_of, symbol_name
+
+        out: dict[str, list[str]] = defaultdict(list)
+        for node_id in self.nodes:
+            if node_id.startswith("sym:"):
+                out[symbol_name(node_id)].append(document_of(node_id))
+        return dict(out)
+
+    @cached_property
+    def links(self) -> dict[str, dict[str, Link]]:
+        """File-level graph: symbol edges lifted to the files that hold them.
+
+        Edge kinds this version does not know are ignored.
+        """
+        from ckg.retrieval.lexical import document_of
+
+        out: dict[str, dict[str, Link]] = defaultdict(lambda: defaultdict(Link))
+        for edge in self.edges:
+            kind = edge["kind"]
+            if kind not in ("import", *CALLS, "co_edit"):
+                continue
+            # An import names both the module and what it takes from it: count once.
+            if kind == "import" and edge["dst"].startswith("sym:"):
+                continue
+            a, b = document_of(edge["src"]), document_of(edge["dst"])
+            if a == b or a not in self.nodes or b not in self.nodes:
+                continue
+            there, back = out[a][b], out[b][a]
+            if kind == "import":
+                there.imports += 1
+                back.imported_by += 1
+            elif kind in CALLS:
+                there.calls += 1
+                back.called_by += 1
+            else:
+                weight = max(int(edge.get("weight", 1)), 1)
+                there.co_edits += weight
+                back.co_edits += weight
+        return {a: dict(targets) for a, targets in out.items()}
+
+    def co_edit_affinity(self, a: str, b: str) -> float:
+        """How much two files change together, 0..1: shared commits over the
+        geometric mean of each file's commits, less the fewer there are. One
+        shared commit may be an accident."""
+        link = self.links.get(a, {}).get(b)
+        if link is None or not link.co_edits:
+            return 0.0
+        commits = [max(self.nodes[f].get("commits", 0), link.co_edits) for f in (a, b)]
+        confidence = link.co_edits / (link.co_edits + 1)
+        return confidence * link.co_edits / (commits[0] * commits[1]) ** 0.5
+
+    @cached_property
+    def callers(self) -> dict[str, list[str]]:
+        """symbol id → symbols and files that use it, extend it or import it by name."""
+        out: dict[str, list[str]] = defaultdict(list)
+        for edge in self.edges:
+            if edge["kind"] in (*USES, "extends", "import") and edge["dst"].startswith("sym:"):
+                if edge["src"] not in out[edge["dst"]]:
+                    out[edge["dst"]].append(edge["src"])
+        return dict(out)
+
+    @cached_property
+    def bases(self) -> dict[str, list[str]]:
+        """class id → the classes it extends."""
+        out: dict[str, list[str]] = defaultdict(list)
+        for edge in self.edges:
+            if edge["kind"] == "extends":
+                out[edge["src"]].append(edge["dst"])
+        return dict(out)
+
+    @cached_property
+    def overrides(self) -> dict[str, str]:
+        """method id → the base class method it replaces."""
+        return {e["src"]: e["dst"] for e in self.edges if e["kind"] == "override"}
+
+    @cached_property
+    def overridden_by(self) -> dict[str, list[str]]:
+        """method id → the methods of subclasses that replace it."""
+        out: dict[str, list[str]] = defaultdict(list)
+        for method, base in self.overrides.items():
+            out[base].append(method)
+        return dict(out)
+
+    @cached_property
+    def uses(self) -> dict[tuple[str, str], tuple[bool, int]]:
+        """(user, used) → whether that is certain, and its first line."""
+        return {
+            (e["src"], e["dst"]): (e["kind"] != "possible_call", e.get("line", 0))
+            for e in self.edges
+            if e["kind"] in USES
+        }
+
+    def users(self, symbol: str) -> dict[str, str]:
+        """Symbols and files that may run ``symbol`` → the symbol they name.
+
+        A call to a base class method can end up in any method that replaces
+        it, and creating an object runs its constructor.
+        """
+        from ckg.retrieval.lexical import document_of
+
+        named = [symbol]
+        while (base := self.overrides.get(named[-1])) and base not in named:
+            named.append(base)
+        owner, _, name = symbol.rpartition(".")
+        if name in ("__init__", "constructor") and owner in self.nodes:
+            named.append(owner)
+        out: dict[str, str] = {}
+        for target in named:
+            for user in self.callers.get(target, ()):
+                if user != symbol:
+                    out.setdefault(user, target)
+        for method in self.overridden_by.get(symbol, ()):
+            out.setdefault(method, symbol)
+        # A file that imports a symbol and uses it is one user, at the use.
+        using = {document_of(user) for user in out if user.startswith("sym:")}
+        return {u: named for u, named in out.items() if u not in using or (u, named) in self.uses}
+
+    @cached_property
+    def callees(self) -> dict[str, list[str]]:
+        """symbol or file id → symbols it calls."""
+        out: dict[str, list[str]] = defaultdict(list)
+        for edge in self.edges:
+            if edge["kind"] in CALLS:
+                out[edge["src"]].append(edge["dst"])
+        return dict(out)
 
 
-def attach_indexes(graph: dict, *, semantic: bool = False) -> dict:
+def attach_indexes(graph: dict, terms: dict | None = None, *, semantic: bool = False) -> dict:
     """Attach the lexical index (and, on request, the semantic one) to a graph."""
-    from ckg.retrieval.lexical import build_index
+    from ckg.retrieval.lexical import LexicalIndex
     from ckg.retrieval.semantic import build_semantic_index, semantic_enabled
 
-    graph["lex"] = build_index(graph["nodes"])
+    graph["lex"] = LexicalIndex.build(graph["nodes"], terms).to_dict()
     if semantic or semantic_enabled():
         index = build_semantic_index(graph["nodes"])
         if index is not None:
@@ -138,223 +278,14 @@ def attach_indexes(graph: dict, *, semantic: bool = False) -> dict:
     return graph
 
 
-def build_graph(tree: Path, *, pkg_root: str, semantic: bool = False) -> dict:
+def build_graph(tree: Path, *, pkg_root: str, semantic: bool = False, jobs: int = 1) -> dict:
     """Parse ``tree`` into a graph and attach the lexical index.
 
-    The single entry point used by ``ckg build``/``ckg load`` and the on-demand
-    cache build, so every graph cache has the same shape. With ``semantic``
-    (or ``CKG_SEMANTIC=1``) and an installed embedding backend, the graph also
-    carries an embedding index used when lexical anchors find nothing.
+    With ``semantic`` (or ``CKG_SEMANTIC=1``) and an installed embedding
+    backend, the graph also carries an embedding index, used when lexical
+    matching finds nothing. ``jobs`` > 1 parses large trees in parallel.
     """
-    from ckg.graph.parser import parse_tree
+    from ckg.graph.parser import parse_tree_cached
 
-    graph = parse_tree(Path(tree), pkg_root=pkg_root)
-    return attach_indexes(graph, semantic=semantic)
-
-
-# --------------------------------------------------------------------------- #
-# Structure map
-# --------------------------------------------------------------------------- #
-
-# How a neighbouring file relates to the file it was reached from, keyed by
-# (edge kind, edge points from the neighbour).
-_RELATION: dict[tuple[str, bool], str] = {
-    ("import", True): "imports",
-    ("import", False): "imported by",
-    ("call", True): "calls",
-    ("call", False): "called by",
-    ("co_edit", True): "co-edited with",
-    ("co_edit", False): "co-edited with",
-}
-_RELATION_ORDER = ("imports", "imported by", "calls", "called by", "co-edited with")
-
-
-def _file_reach(graph: CodeGraph, file_id: str) -> list[tuple[str, str]]:
-    """(neighbor_file_id, relation) for a file, lifting symbol call edges.
-
-    Call edges connect symbols, so a call between a symbol of file A and a
-    symbol of file B counts as an A–B connection. The relation is phrased
-    from the neighbour's side ("imports", "called by", ...). Edge kinds this
-    version does not know are ignored rather than echoed.
-    """
-    out: list[tuple[str, str]] = []
-    for nbr, kind, direction in graph.neighbors(file_id):
-        if nbr.startswith("file:"):
-            relation = _RELATION.get((kind, direction == "in"))
-            if relation and nbr != file_id:
-                out.append((nbr, relation))
-        elif kind == "contains" and direction == "out":
-            for sym_nbr, sym_kind, sym_dir in graph.neighbors(nbr):
-                if sym_kind != "call" or not sym_nbr.startswith("sym:"):
-                    continue
-                other = "file:" + sym_nbr.removeprefix("sym:").split("::", 1)[0]
-                if other != file_id:
-                    out.append((other, _RELATION[("call", sym_dir == "in")]))
-    return out
-
-
-_MAP_LABEL_MAX = 200
-_MAP_PATH_MAX = 200
-_MAP_QUERY_MAX = 200
-_MAP_STRIP = {ord(c): None for c in "`*#[]<>|"}
-
-
-def _render_text(value: object, limit: int) -> str:
-    """Untrusted text (repo docstrings and paths, cache files, the prompt) as
-    one bounded line without markdown structure or invisible characters, so it
-    cannot open headings, rules or fences inside the injected map."""
-    text = "".join(" " if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") else ch for ch in str(value))
-    text = " ".join(text.split()).translate(_MAP_STRIP)
-    while "---" in text:
-        text = text.replace("---", "-")
-    return text[:limit]
-
-
-def _file_line(graph: CodeGraph, file_id: str) -> str:
-    rel = _render_text(file_id.removeprefix("file:"), _MAP_PATH_MAX)
-    node = graph.node(file_id)
-    label = _render_text(node.get("text", ""), _MAP_LABEL_MAX) if node else ""
-    lang = node.get("lang", "python") if node else "python"
-    label_name = {"python": "Python", "typescript": "TypeScript", "javascript": "JavaScript"}.get(
-        lang, str(lang).title()
-    )
-    if not label or label == f"{label_name} module {rel}":
-        return f"- `{rel}`"
-    return f"- `{rel}` — {label}"
-
-
-def _symbol_lines(graph: CodeGraph, file_id: str, scores: dict[str, float], limit: int) -> list[str]:
-    """Top-ranked symbols of an anchor file, as indented map lines."""
-    if limit <= 0:
-        return []
-    found: list[tuple[str, dict]] = []
-    for nbr, kind, direction in graph.neighbors(file_id):
-        if kind != "contains" or direction != "out" or not nbr.startswith("sym:"):
-            continue
-        node = graph.node(nbr)
-        if node is not None:
-            found.append((nbr, node))
-    if not found:
-        return []
-    found.sort(
-        key=lambda item: (
-            -scores.get(item[0], 0.0),
-            item[1].get("line", 0) if isinstance(item[1].get("line"), int) else 0,
-            item[0],
-        )
-    )
-    out: list[str] = []
-    for sid, node in found[:limit]:
-        qual = _render_text(sid.split("::", 1)[-1], _MAP_LABEL_MAX)
-        line = node.get("line")
-        where = f" (L{line})" if isinstance(line, int) and line > 0 else ""
-        text = _render_text(node.get("text", ""), _MAP_LABEL_MAX)
-        desc = f" — {text}" if text else ""
-        out.append(f"    - `{qual}`{where}{desc}")
-    return out
-
-
-def render_structure_map(
-    anchors: list[str],
-    graph: CodeGraph,
-    *,
-    hops: int = 2,
-    max_extra: int = 15,
-    query: str = "",
-    scores: dict[str, float] | None = None,
-    symbol_scores: dict[str, float] | None = None,
-    max_symbols: int = 5,
-) -> str:
-    """Render a compact markdown structure map for agent injection.
-
-    Args:
-        anchors: Top file anchor IDs (e.g., ["file:x.py", "file:y.py"]).
-        graph: The parsed code graph.
-        hops: How many hops of graph reach to include.
-        max_extra: Maximum extra files to include beyond anchors.
-        query: The retrieval query (for the preamble).
-        scores: Relevance per file id. When given, the reach list shows the
-            highest-scoring files first; otherwise the nearest ones.
-        symbol_scores: Relevance per symbol id, used to pick the symbols shown
-            under each anchor file (by line when absent).
-        max_symbols: Maximum symbols listed per anchor file (0 disables).
-
-    Returns:
-        A markdown string suitable for appending to a system prompt.
-    """
-    graph._ensure_index()
-    anchor_set = set(anchors)
-    seen: set[str] = set(anchors)
-
-    # A file next to an anchor is described by how it relates to the anchors;
-    # one reached through another file only by which files lead to it.
-    queue = deque((a, 0) for a in anchors)
-    depth_of: dict[str, int] = {}
-    direct: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    via: dict[str, set[str]] = defaultdict(set)
-    while queue:
-        current, depth = queue.popleft()
-        if depth >= hops:
-            continue
-        for nbr, relation in _file_reach(graph, current):
-            if nbr in anchor_set:
-                continue
-            if nbr not in seen:
-                seen.add(nbr)
-                depth_of[nbr] = depth + 1
-                queue.append((nbr, depth + 1))
-            if current in anchor_set:
-                direct[nbr][relation].add(current)
-            else:
-                via[nbr].add(current)
-
-    def names(file_ids: set[str]) -> str:
-        return ", ".join(_render_text(f.removeprefix("file:"), _MAP_PATH_MAX) for f in sorted(file_ids)[:3])
-
-    shown_query = _render_text(query, _MAP_QUERY_MAX)
-    parts: list[str] = [
-        "## Code Structure Map",
-        "",
-        f"**Query**: {shown_query}" if shown_query else "**Query**: (feature task)",
-        "",
-        "### Anchor Files (lexical match)",
-        "",
-    ]
-    for a in anchors:
-        parts.append(_file_line(graph, a))
-        parts.extend(_symbol_lines(graph, a, symbol_scores or {}, max_symbols))
-
-    parts.append("")
-    parts.append(f"### Dependency Reach ({int(hops)}-hop imports, calls, co-edits)")
-    parts.append("")
-
-    if not depth_of:
-        parts.append("*(No additional files found in the graph neighborhood.)*")
-    else:
-        rank = scores or {}
-        ordered = sorted(depth_of, key=lambda fid: (-rank.get(fid, 0.0), depth_of[fid], fid))[:max_extra]
-        for file_id in ordered:
-            if file_id in direct:
-                why = "; ".join(
-                    f"{relation} {names(direct[file_id][relation])}"
-                    for relation in _RELATION_ORDER
-                    if relation in direct[file_id]
-                )
-            else:
-                why = f"via {names(via[file_id])}"
-            parts.append(f"{_file_line(graph, file_id)}\n  *({why})*")
-
-    if len(depth_of) > max_extra:
-        parts.append("")
-        hidden = len(depth_of) - max_extra
-        parts.append(f"*({hidden} more files not shown.)*")
-
-    parts.append("")
-    parts.append("---")
-    parts.append(
-        "The files above form a *dependency cluster* — "
-        "changing one likely requires changing its neighbors. "
-        "Use this map to discover all files that may need edits."
-    )
-
-    return "\n".join(parts)
+    parsed = parse_tree_cached(Path(tree), pkg_root=pkg_root, jobs=jobs)
+    return attach_indexes(parsed.graph, parsed.terms, semantic=semantic)

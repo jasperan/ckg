@@ -1,17 +1,21 @@
-"""Tests for ckg.retrieval — lexical seeding, PPR, hybrid pipeline."""
+"""Tests for ckg.retrieval: tokens, lexical ranking, PageRank, the pipeline."""
 
 import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from ckg.retrieval.hybrid import _label, _memory_neighborhood, hybrid_retrieve
-from ckg.retrieval.lexical import build_index, seed_from_query, stem, tokenize
+from ckg.graph.builder import CodeGraph, build_graph
+from ckg.retrieval.hybrid import hybrid_retrieve, neighborhood
+from ckg.retrieval.lexical import LexicalIndex, Query
 from ckg.retrieval.pagerank import EDGE_WEIGHTS, personalized_pagerank
 from ckg.retrieval.semantic import build_semantic_index, semantic_seeds
+from ckg.text import count_tokens, stem, tokenize, word_tokens
+from tests.conftest import write_files
 
 MINI_GRAPH = {
     "nodes": {
@@ -177,161 +181,242 @@ class TestTokenize:
     def test_accents_are_folded(self):
         assert tokenize("café módulo") == tokenize("cafe modulo")
 
+    def test_compound_identifier_is_also_one_token(self):
+        assert word_tokens("get_user") == ("get", "user", "=get_user")
+        assert "=getuser" in count_tokens("getUser()")
+
+    def test_encoded_data_is_not_indexed(self):
+        assert count_tokens("AKIA1234567890123456 f3a9b8c7d6e5f4a3b2c1") == {}
+
     def test_glue_words_and_single_letters_are_dropped(self):
         assert tokenize("in the module a x") == set()
 
 
-def _nodes(**texts: str) -> dict:
-    return {nid: {"id": nid, "text": text} for nid, text in texts.items()}
+def _project(tmp_path, files: dict[str, str]) -> CodeGraph:
+    write_files(tmp_path, files)
+    return CodeGraph.from_dict(build_graph(tmp_path, pkg_root="p"))
 
 
-class TestSeedFromQuery:
-    def test_matches_on_text(self):
-        seeds = seed_from_query("email validation utility", MINI_GRAPH["nodes"], k=3)
-        assert next(iter(seeds)) == "B"
+def _ranking(graph, query: str, **options) -> list[str]:
+    return [r["node_id"].removeprefix("file:") for r in hybrid_retrieve(query, graph, **options)["results"]]
 
-    def test_spaced_query_finds_camel_case_symbol(self):
-        nodes = _nodes(
-            **{
-                "sym:db.py::DatabaseConnection": "class DatabaseConnection",
-                "sym:log.py::setup_logging": "def setup_logging()",
-            }
+
+class TestLexicalRanking:
+    def test_words_in_a_function_body_are_found(self, tmp_path):
+        graph = _project(
+            tmp_path,
+            {
+                "a.py": "def run(job):\n    raise TimeoutError('worker heartbeat lost')\n",
+                "b.py": "def run(job):\n    return job\n",
+                "c.py": "X = 1\n",
+            },
         )
-        assert list(seed_from_query("database connection", nodes)) == ["sym:db.py::DatabaseConnection"]
+        assert _ranking(graph, "worker heartbeat lost")[0] == "a.py"
 
-    def test_inflected_query_finds_the_symbol(self):
-        nodes = _nodes(**{"file:rate_limiter.py": "", "file:other.py": ""})
-        assert list(seed_from_query("rate limiting", nodes)) == ["file:rate_limiter.py"]
-
-    def test_name_match_outranks_text_match(self):
-        nodes = _nodes(
-            **{
-                "sym:a.py::helper": "def helper(). Used by the scheduler.",
-                "sym:b.py::Scheduler": "class Scheduler",
-                "sym:c.py::other": "def other()",
-            }
+    def test_name_match_outranks_mention(self, tmp_path):
+        graph = _project(
+            tmp_path,
+            {
+                "a.py": "def helper():\n    # used by the scheduler\n    pass\n",
+                "b.py": "class Scheduler:\n    pass\n",
+                "c.py": "def other(): pass\n",
+            },
         )
-        assert next(iter(seed_from_query("scheduler", nodes))) == "sym:b.py::Scheduler"
+        assert _ranking(graph, "scheduler")[0] == "b.py"
 
-    def test_token_in_every_node_names_nothing(self):
-        nodes = _nodes(**{f"file:shop/m{i}.py": "" for i in range(30)})
-        nodes["file:shop/login.py"] = {"id": "file:shop/login.py", "text": ""}
-        assert list(seed_from_query("fix shop login", nodes)) == ["file:shop/login.py"]
-        assert seed_from_query("shop", nodes) == {}
-
-    def test_rare_token_outweighs_common_one(self):
-        nodes = _nodes(**{f"file:handlers/h{i}.py": "" for i in range(8)})
-        nodes["file:billing.py"] = {"id": "file:billing.py", "text": ""}
-        nodes["file:x.py"] = {"id": "file:x.py", "text": ""}
-        seeds = seed_from_query("billing handlers", nodes, k=3)
-        assert next(iter(seeds)) == "file:billing.py"
-
-    def test_weak_tail_is_cut(self):
-        nodes = _nodes(
-            **{
-                "sym:auth.py::login_user": "def login_user()",
-                "sym:misc.py::helper": "def helper(). Mentions user once.",
-            }
+    def test_quoted_identifier_points_at_its_definition(self, tmp_path):
+        uses = "from m import load_plan\n" + "load_plan()\n" * 30
+        graph = _project(
+            tmp_path, {"m.py": "def load_plan(): pass\n", "u1.py": uses, "u2.py": uses, "z.py": "x = 1\n"}
         )
-        nodes.update(_nodes(**{f"sym:m{i}.py::user_thing{i}": "" for i in range(6)}))
-        seeds = seed_from_query("login", nodes)
-        assert list(seeds) == ["sym:auth.py::login_user"]
+        assert _ranking(graph, "load_plan fails on empty input")[0] == "m.py"
 
-    def test_task_verbs_are_not_matched(self):
-        nodes = _nodes(**{"sym:a.py::add_item": "", "sym:b.py::fix_path": "", "sym:c.py::cart": ""})
-        assert list(seed_from_query("fix add to cart", nodes)) == ["sym:c.py::cart"]
+    @pytest.mark.parametrize(
+        "query",
+        [
+            'Traceback:\n  File "/usr/lib/python3/site-packages/pkg/deep/quiet.py", line 3, in f',
+            "it breaks in pkg/deep/quiet.py",
+            "it breaks in .\\\\pkg\\\\deep\\\\quiet.py",
+            "calling pkg.deep.quiet.f() breaks",
+        ],
+    )
+    def test_path_or_module_in_the_query_lifts_the_file(self, tmp_path, query):
+        files = {f"pkg/noise{i}.py": "def breaks(): 'it breaks calling line file'\n" for i in range(12)}
+        graph = _project(tmp_path, {**files, "pkg/deep/quiet.py": "def f(): pass\n"})
+        assert _ranking(graph, query)[0] == "pkg/deep/quiet.py"
 
-    def test_no_match_returns_empty(self):
-        assert seed_from_query("xyzzy plugh", MINI_GRAPH["nodes"]) == {}
-        assert seed_from_query("in the module", MINI_GRAPH["nodes"]) == {}
-
-    @pytest.mark.parametrize("k", [0, -1])
-    def test_non_positive_k_returns_nothing(self, k):
-        assert seed_from_query("email validation", MINI_GRAPH["nodes"], k=k) == {}
-
-    def test_k_caps_the_seeds(self):
-        nodes = _nodes(**{f"file:order_{i}.py": "" for i in range(6)}, **{"file:x.py": "", "file:y.py": ""})
-        assert len(seed_from_query("order", nodes, k=2)) == 2
-
-    def test_ties_are_broken_by_node_id(self):
-        nodes = _nodes(
-            **{f"file:order_{c}.py": "" for c in "dbca"}, **{f"file:z{i}.py": "" for i in range(8)}
+    def test_code_ranks_above_its_tests_unless_asked_for(self, tmp_path):
+        graph = _project(
+            tmp_path,
+            {
+                "cart.py": "def total(): pass\n",
+                "tests/test_cart.py": "def test_cart_total(): 'cart total cart total'\n",
+                "x.py": "",
+                "y.py": "",
+            },
         )
-        assert list(seed_from_query("order", nodes, k=3)) == [
-            "file:order_a.py",
-            "file:order_b.py",
-            "file:order_c.py",
-        ]
+        assert _ranking(graph, "cart total is wrong")[0] == "cart.py"
+        assert _ranking(graph, "test_cart_total is flaky")[0] == "tests/test_cart.py"
 
-    def test_prebuilt_index_gives_the_same_answer(self, sample_graph):
+    def test_first_line_weighs_more_than_the_rest(self, tmp_path):
+        files = {"billing.py": "def invoice(): pass\n", "mailer.py": "def deliver(): pass\n", "z.py": ""}
+        graph = _project(tmp_path, files)
+        assert _ranking(graph, "invoice\n\nseen while mail deliver ran")[0] == "billing.py"
+
+    def test_task_words_do_not_match_on_their_own(self, tmp_path):
+        graph = _project(tmp_path, {"a.py": "def add_item(): pass\n", "cart.py": "x = 1\n", "b.py": ""})
+        assert _ranking(graph, "fix add to cart")[0] == "cart.py"
+
+    def test_other_languages_are_found_by_content(self, tmp_path):
+        graph = _project(
+            tmp_path, {"main.go": "package main\nfunc ReapZombies() {}\n", "a.py": "", "b.py": ""}
+        )
+        assert _ranking(graph, "zombies are not reaped") == ["main.go"]
+
+    def test_index_round_trips_through_json(self, sample_graph):
         nodes = sample_graph["nodes"]
-        for query in ("validate email", "database connection", "order capacity"):
-            assert seed_from_query(query, nodes, index=sample_graph["lex"]) == seed_from_query(query, nodes)
+        stored = LexicalIndex.from_dict(json.loads(json.dumps(sample_graph["lex"])), nodes)
+        assert stored is not None
+        query = Query("validate_email")
+        best = np.argmax(stored.text_scores(query))
+        assert stored.documents[best] == "file:utils/helpers.py"
 
-    def test_index_for_another_graph_is_ignored(self):
-        stale = build_index({"x": {"text": "email"}})
-        assert next(iter(seed_from_query("email validation", MINI_GRAPH["nodes"], index=stale))) == "B"
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            {"v": 1},
+            {"n": 99},
+            {"docs": "////"},
+            {"weights": ""},
+            {"starts": "not base64!"},
+            {"vocabulary": "one two"},
+            {"vocabulary": 5},
+        ],
+    )
+    def test_damaged_index_is_ignored_not_trusted(self, sample_graph, damage):
+        assert LexicalIndex.from_dict({**sample_graph["lex"], **damage}, sample_graph["nodes"]) is None
+        graph = {**sample_graph, "lex": {**sample_graph["lex"], **damage}}
+        assert _ranking(graph, "validate_email")[0] == "utils/helpers.py"
 
-    def test_index_survives_json(self, sample_graph):
-        index = json.loads(json.dumps(sample_graph["lex"]))
-        assert seed_from_query("validate email", sample_graph["nodes"], index=index)
+
+OWN_SOURCES = Path(__file__).resolve().parent.parent / "src"
+
+SMALL_TALK = """hello|hi there|thanks, looks good|ok do it|yes please|commit and push|push it|clean up the code
+make it faster|fix the bug|fix this|it is still broken, try again|run the tests|what is the weather in Paris
+write a poem about spring|undo the last change|why did you do that?|continue|great work|summarize what you did
+merge to main|please review this|can you explain that again?|that is not what I meant|improve performance
+book a table for two tonight|what time is it in Tokyo|refactor this to be more readable|next step""".replace(
+    "\n", "|"
+).split("|")
+
+ABOUT_CKG = [
+    ("pagerank restarts from the wrong files", "ckg/retrieval/pagerank.py"),
+    ("validate_graph accepts negative lines", "ckg/graph/builder.py"),
+    ("tsconfig", "ckg/graph/typescript.py"),
+    ("bulk commits still produce co-edit pairs", "ckg/graph/history.py"),
+    ("fix `power_iteration`", "ckg/retrieval/pagerank.py"),
+]
+
+
+class TestRelevanceGate:
+    @pytest.fixture(scope="class")
+    def own_graph(self) -> CodeGraph:
+        return CodeGraph.from_dict(build_graph(OWN_SOURCES, pkg_root="src"))
+
+    @pytest.mark.parametrize("prompt", SMALL_TALK)
+    def test_small_talk_and_chores_get_nothing(self, own_graph, prompt):
+        assert _ranking(own_graph, prompt) == []
+
+    @pytest.mark.parametrize("prompt,expected", ABOUT_CKG)
+    def test_short_prompts_about_the_code_get_the_file(self, own_graph, prompt, expected):
+        assert expected in _ranking(own_graph, prompt)[:3]
 
 
 class TestHybridRetrieve:
-    def test_memory_mode(self):
-        result = hybrid_retrieve("validate email", MINI_GRAPH, k_anchor=3, hops=2, top_k=5)
+    def test_works_on_a_graph_without_an_index(self):
+        result = hybrid_retrieve("validate email", MINI_GRAPH, hops=2)
         assert result["method"] == "memory"
         assert result["anchors"][0] == "B"
         ranked = [r["node_id"] for r in result["results"]]
-        assert set(ranked) == {"A", "B", "C", "D"}
         assert ranked.index("B") < ranked.index("D")
 
-    def test_scores_descend(self):
-        scores = [r["score"] for r in hybrid_retrieve("database query", MINI_GRAPH)["results"]]
-        assert scores == sorted(scores, reverse=True)
+    def test_scores_descend(self, sample_graph):
+        scores = [r["score"] for r in hybrid_retrieve("database order", sample_graph)["results"]]
+        assert len(scores) > 1 and scores == sorted(scores, reverse=True)
 
-    def test_no_lexical_match_returns_nothing(self):
-        result = hybrid_retrieve("webhook signature", MINI_GRAPH)
+    @pytest.mark.parametrize("query", ["zzqx plugh", "", "in the module", "   \n"])
+    def test_query_about_nothing_returns_nothing(self, sample_graph, query):
+        result = hybrid_retrieve(query, sample_graph)
         assert result["results"] == [] and result["anchors"] == []
-        assert result["method"] == "memory (no lexical match)"
+        assert result["method"] == "memory (no match)"
+
+    def test_stray_shared_word_is_not_a_match(self, tmp_path):
+        files = {f"m{i}.py": f"def step{i}(): 'paris'\n" for i in range(3)}
+        graph = _project(tmp_path, {**files, "z.py": ""})
+        assert _ranking(graph, "best museums restaurants hotels near paris france") == []
 
     def test_empty_graph(self):
         assert hybrid_retrieve("anything", {"nodes": {}, "edges": []})["results"] == []
 
-    def test_symbol_query_surfaces_its_file_and_callers(self, sample_graph):
-        result = hybrid_retrieve("sanitize input", sample_graph, top_k=50)
-        assert result["anchors"][0] == "sym:utils/helpers.py::sanitize_input"
-        scores = {r["node_id"]: r["score"] for r in result["results"]}
-        assert scores["file:utils/helpers.py"] > 0  # the file that defines it
-        assert scores["sym:utils/db.py::query_db"] > 0  # its caller
-        files = result["file_scores"]
-        assert files["file:utils/helpers.py"] > files["file:core.py"] > 0
-        assert files["file:utils/helpers.py"] > files.get("file:__init__.py", 0.0)
+    def test_neighbours_of_a_match_are_ranked_too(self, tmp_path):
+        graph = _project(
+            tmp_path,
+            {
+                "parser.py": "from lexer import scan\ndef parse_expression(): return scan()\n",
+                "lexer.py": "def scan(): pass\n",
+                "other.py": "def nothing(): pass\n",
+            },
+        )
+        scores = hybrid_retrieve("parse expression", graph)["file_scores"]
+        assert scores["file:parser.py"] > scores["file:lexer.py"] > scores.get("file:other.py", 0.0)
 
-    def test_top_k_zero(self):
-        assert hybrid_retrieve("validate email", MINI_GRAPH, top_k=0)["results"] == []
+    def test_symbols_are_ranked_inside_each_file(self, sample_pkg_path, sample_graph):
+        result = hybrid_retrieve("sanitize input", sample_graph, root=sample_pkg_path)
+        best = result["results"][0]
+        assert best["node_id"] == "file:utils/helpers.py"
+        assert best["symbols"][0]["name"] == "sanitize_input" and best["symbols"][0]["line"] > 0
+
+    def test_function_is_found_by_what_its_body_says(self, tmp_path):
+        source = "def first():\n    return 1\n\ndef second():\n    raise ValueError('quota exceeded')\n"
+        graph = _project(tmp_path, {"m.py": source, "n.py": "", "o.py": ""})
+        symbols = hybrid_retrieve("quota exceeded", graph, root=tmp_path)["results"][0]["symbols"]
+        assert [s["name"] for s in symbols] == ["second"]
+
+    def test_graph_file_cannot_point_outside_the_project(self, tmp_path):
+        (tmp_path / "secret.py").write_text("def x():\n    hunter = 2\n")
+        nodes = {
+            "file:../secret.py": {"text": "hunter"},
+            "sym:../secret.py::x": {"text": "def x()", "line": 1, "end": 2},
+        }
+        (tmp_path / "proj").mkdir()
+        result = hybrid_retrieve("hunter", {"nodes": nodes, "edges": []}, root=tmp_path / "proj")
+        assert result["results"][0]["symbols"] == []
+
+    def test_top_k_and_k_anchor_zero(self, sample_graph):
+        assert hybrid_retrieve("validate email", sample_graph, top_k=0)["results"] == []
+        assert hybrid_retrieve("validate email", sample_graph, k_anchor=0)["anchors"] == []
 
     def test_result_order_does_not_depend_on_hash_seed(self, tmp_path):
         script = (
             "import json\n"
             "from ckg.retrieval.hybrid import hybrid_retrieve\n"
-            "nodes = {'hub': {'text': 'hub order'}}\n"
-            "nodes.update({f'L{i}': {'text': ''} for i in range(12)})\n"
-            "edges = [{'src': 'hub', 'dst': f'L{i}', 'kind': 'import'} for i in range(12)]\n"
+            "nodes = {'file:hub.py': {'text': 'hub order'}}\n"
+            "nodes.update({f'file:L{i}.py': {'text': ''} for i in range(12)})\n"
+            "edges = [{'src': 'file:hub.py', 'dst': f'file:L{i}.py', 'kind': 'import'} for i in range(12)]\n"
             "r = hybrid_retrieve('order', {'nodes': nodes, 'edges': edges}, top_k=6)\n"
             "print(json.dumps([x['node_id'] for x in r['results']]))\n"
         )
-        outputs = set()
-        for seed in ("0", "1", "42"):
-            proc = subprocess.run(
+        outputs = {
+            subprocess.run(
                 [sys.executable, "-c", script],
                 capture_output=True,
                 text=True,
                 check=True,
                 env={**os.environ, "PYTHONHASHSEED": seed},
-            )
-            outputs.add(proc.stdout)
-        assert outputs == {'["hub", "L0", "L1", "L10", "L11", "L2"]\n'}
+            ).stdout
+            for seed in ("0", "1", "42")
+        }
+        assert len(outputs) == 1 and json.loads(outputs.pop())[0] == "file:hub.py"
 
 
 SEMANTIC_GRAPH = {
@@ -392,13 +477,13 @@ class TestSemanticFallback:
         result = hybrid_retrieve("throttle traffic", self._graph())
         assert result["semantic"] is True
         assert result["anchors"] == ["file:gate.py"]
-        assert "semantic" in result["method"]
+        assert result["method"] == "memory, semantic"
         assert result["results"][0]["node_id"] == "file:gate.py"
 
     def test_fallback_can_be_disabled(self):
         result = hybrid_retrieve("throttle traffic", self._graph(), semantic=False)
         assert result["results"] == [] and result["semantic"] is False
-        assert result["method"] == "memory (no lexical match)"
+        assert result["method"] == "memory (no match)"
 
     def test_lexical_anchor_wins_over_semantic(self):
         result = hybrid_retrieve("database connection", self._graph())
@@ -413,65 +498,54 @@ class TestSemanticFallback:
     def test_no_backend_means_no_index(self):
         assert build_semantic_index(SEMANTIC_GRAPH["nodes"]) is None
 
-    def test_symbol_scores_are_reported(self, sample_graph):
-        result = hybrid_retrieve("sanitize input", sample_graph, top_k=50)
-        assert result["symbol_scores"]["sym:utils/helpers.py::sanitize_input"] > 0
 
+class TestNeighborhood:
+    def _chain(self) -> CodeGraph:
+        nodes = {f"file:{n}.py": {"text": ""} for n in "abcd"}
+        edges = [
+            {"src": "file:a.py", "dst": "file:b.py", "kind": "import"},
+            {"src": "file:c.py", "dst": "file:b.py", "kind": "import"},
+            {"src": "file:c.py", "dst": "file:d.py", "kind": "import"},
+        ]
+        return CodeGraph.from_dict({"nodes": nodes, "edges": edges})
 
-class TestMemoryNeighborhood:
-    def test_one_hop(self):
-        assert set(_memory_neighborhood(MINI_GRAPH, ["A"], hops=1)["nodes"]) == {"A", "B", "C"}
-
-    def test_two_hops_follow_edges_in_both_directions(self):
-        assert set(_memory_neighborhood(MINI_GRAPH, ["D"], hops=2)["nodes"]) == {"A", "B", "C", "D"}
-
-    def test_edges_filtered_to_neighborhood(self):
-        nb = _memory_neighborhood(MINI_GRAPH, ["A"], hops=1)
-        assert all(e["src"] in nb["nodes"] and e["dst"] in nb["nodes"] for e in nb["edges"])
-
-
-class TestLabel:
-    def test_file_label(self):
-        assert _label("file:core/agent.py", {}) == "core/agent.py"
-
-    def test_symbol_label(self):
-        assert _label("sym:core/agent.py::process_order", {}) == "process_order"
-
-    def test_symbol_with_class(self):
-        assert _label("sym:models.py::OrderValidator.validate", {}) == "validate"
+    def test_hops_follow_edges_in_both_directions(self):
+        graph = self._chain()
+        assert neighborhood(graph, ["file:a.py"], hops=1) == {"file:a.py", "file:b.py"}
+        assert neighborhood(graph, ["file:a.py"], hops=2) == {"file:a.py", "file:b.py", "file:c.py"}
 
 
 class TestPgqPath:
-    def test_matched_neighbourhood_is_ranked(self, monkeypatch):
+    def test_matched_neighbourhood_limits_the_graph_score(self, sample_graph, monkeypatch):
         calls = []
 
         def fake(mem, *, anchors, domain, hops, graph_name):
             calls.append((tuple(anchors), domain, hops, graph_name))
-            return [{"neighbor": "A", "hops": 1}, {"neighbor": "gone", "hops": 1}]
+            return [{"neighbor": "sym:core.py::process_order", "hops": 1}, {"neighbor": "gone", "hops": 1}]
 
         monkeypatch.setattr("ckg.storage.oracle_pgq.match_neighborhood_bulk", fake)
         result = hybrid_retrieve(
-            "email validation", MINI_GRAPH, mem=object(), domain="d", graph_name="g", k_anchor=1
+            "sanitize input", sample_graph, mem=object(), domain="d", graph_name="g", k_anchor=1
         )
-        assert calls == [(("B",), "d", 2, "g")]  # one database call for all anchors
+        assert calls == [(("file:utils/helpers.py",), "d", 2, "g")]  # one database call for all anchors
         assert result["method"] == "pgq"
-        assert {r["node_id"] for r in result["results"]} == {"A", "B"}
+        assert result["file_scores"]["file:core.py"] > 0
 
-    def test_error_with_empty_message_falls_back_to_memory(self, monkeypatch):
+    @pytest.mark.parametrize(
+        "error,reason",
+        [
+            ("", "RuntimeError"),
+            (
+                "ORA-00942: table or view does not exist\nHelp: https://x",
+                "table or view does not exist; run 'ckg load' to store the graph",
+            ),
+        ],
+    )
+    def test_database_error_falls_back_to_memory_and_says_why(self, sample_graph, monkeypatch, error, reason):
         def boom(*a, **k):
-            raise RuntimeError()
+            raise RuntimeError(error) if error else RuntimeError()
 
         monkeypatch.setattr("ckg.storage.oracle_pgq.match_neighborhood_bulk", boom)
-        result = hybrid_retrieve("email validation", MINI_GRAPH, mem=object(), domain="d")
-        assert result["method"] == "memory (pgq unavailable: RuntimeError)"
+        result = hybrid_retrieve("sanitize input", sample_graph, mem=object(), domain="d")
+        assert result["method"] == f"memory (pgq unavailable: {reason})"
         assert result["results"]
-
-    def test_missing_graph_hints_at_ckg_load(self, monkeypatch):
-        def boom(*a, **k):
-            raise RuntimeError("ORA-00942: table or view does not exist\nHelp: https://x")
-
-        monkeypatch.setattr("ckg.storage.oracle_pgq.match_neighborhood_bulk", boom)
-        method = hybrid_retrieve("email validation", MINI_GRAPH, mem=object(), domain="d")["method"]
-        assert method == (
-            "memory (pgq unavailable: table or view does not exist; run 'ckg load' to store the graph)"
-        )

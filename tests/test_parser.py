@@ -4,7 +4,10 @@ import json
 
 import pytest
 
-from ckg.graph.parser import _detect_co_edits, _iter_source_files, parse_tree
+from ckg.graph.discovery import is_runnable_test, is_test_path, source_files
+from ckg.graph.facts import summary
+from ckg.graph.history import detect_co_edits
+from ckg.graph.parser import parse_tree
 from tests.conftest import commit_all, git, write_files
 
 
@@ -12,9 +15,9 @@ def _edges(graph: dict, kind: str) -> set[tuple[str, str]]:
     return {(e["src"], e["dst"]) for e in graph["edges"] if e["kind"] == kind}
 
 
-def _calls(tmp_path, files: dict[str, str]) -> set[tuple[str, str]]:
+def _calls(tmp_path, files: dict[str, str], kind: str = "call") -> set[tuple[str, str]]:
     write_files(tmp_path, files)
-    return _edges(parse_tree(tmp_path, pkg_root="proj"), "call")
+    return _edges(parse_tree(tmp_path, pkg_root="proj"), kind)
 
 
 class TestParseTree:
@@ -31,7 +34,8 @@ class TestParseTree:
         } <= set(nodes)
 
     def test_import_edges(self, sample_graph):
-        assert _edges(sample_graph, "import") == {
+        between_files = {(a, b) for a, b in _edges(sample_graph, "import") if b.startswith("file:")}
+        assert between_files == {
             ("file:core.py", "file:utils/db.py"),
             ("file:core.py", "file:utils/helpers.py"),
             ("file:utils/db.py", "file:utils/helpers.py"),
@@ -172,15 +176,143 @@ class TestCallResolution:
         )
         assert calls == set()
 
-    def test_unique_method_among_imports_is_linked(self, tmp_path):
-        calls = _calls(
-            tmp_path,
-            {
-                "models.py": "class User:\n    def deactivate(self): pass\n",
-                "main.py": "from models import User\ndef go(u):\n    u.deactivate()\n",
-            },
+    MODELS = "class User:\n    def deactivate(self): pass\n"
+
+    def test_the_only_method_within_reach_is_a_possible_call(self, tmp_path):
+        files = {
+            "models.py": self.MODELS,
+            "main.py": "from models import User\ndef go(u):\n    u.deactivate()\n",
+        }
+        assert _calls(tmp_path, files) == set()
+        possible = _calls(tmp_path, files, "possible_call")
+        assert possible == {("sym:main.py::go", "sym:models.py::User.deactivate")}
+
+    def test_a_method_and_its_overrides_are_one_candidate(self, tmp_path):
+        files = {
+            "store.py": (
+                "class Store:\n    def persist(self): ...\nclass Disk(Store):\n    def persist(self): ...\n"
+                "class Fast(Disk):\n    def persist(self): ...\n"
+            ),
+            "app.py": "from store import Fast\ndef go(app):\n    app.backend.persist(1)\n",
+        }
+        assert _calls(tmp_path, files, "possible_call") == {("sym:app.py::go", "sym:store.py::Store.persist")}
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "def go(u):\n    u.start()\n",  # a builtin's method name
+            "client = Client()\ndef go():\n    client.deactivate()\n",  # a class from outside the tree
+            "def go():\n    class T(Task):\n        def f(self): self.deactivate()\n",  # another self
+        ],
+    )
+    def test_known_strangers_are_not_linked(self, tmp_path, body):
+        models = self.MODELS + "    def start(self): pass\n"
+        files = {
+            "models.py": models,
+            "main.py": f"from vendor import Client, Task\nfrom models import User\n{body}",
+        }
+        assert _calls(tmp_path, files) == _calls(tmp_path, files, "possible_call") == set()
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "def go(helper): helper()",
+            "def go():\n    helper = lambda: 1\n    helper()",
+            "def go(fs):\n    for helper in fs: helper()",
+            "def go():\n    def helper(): pass\n    helper()",
+        ],
+    )
+    def test_local_name_hides_an_imported_one(self, tmp_path, body):
+        assert (
+            _calls(tmp_path, {"a.py": "def helper(): pass\n", "b.py": f"from a import helper\n{body}\n"})
+            == set()
         )
-        assert calls == {("sym:main.py::go", "sym:models.py::User.deactivate")}
+
+    def test_property_setter_and_getter_are_one_symbol(self, tmp_path):
+        source = (
+            "def helper(): pass\n\nclass A:\n    @property\n    def size(self):\n        return helper()\n\n"
+            "    @size.setter\n    def size(self, v):\n        self._size = v\n"
+        )
+        write_files(tmp_path, {"a.py": source})
+        graph = parse_tree(tmp_path, pkg_root="p")
+        node = graph["nodes"]["sym:a.py::A.size"]
+        assert (node["signature"], node["line"], node["more"]) == ("def size(self)", 5, [[8, 10]])
+        assert ("sym:a.py::A.size", "sym:a.py::helper") in _edges(graph, "call")
+
+    def test_nested_classes_and_conditional_methods_are_symbols(self, tmp_path):
+        source = (
+            "class A:\n    class Meta:\n        def f(self): self.g()\n        def g(self): pass\n"
+            "    if X:\n        def h(self): pass\n"
+        )
+        assert _calls(tmp_path, {"a.py": source}) == {("sym:a.py::A.Meta.f", "sym:a.py::A.Meta.g")}
+        assert "sym:a.py::A.h" in parse_tree(tmp_path, pkg_root="p")["nodes"]
+
+    def test_generic_annotations_name_the_outer_class(self, tmp_path):
+        files = {
+            "m.py": "class Box:\n    def open(self): pass\n    def unpack(self): pass\n",
+            "a.py": (
+                "from m import Box\ndef f(b: Box[int], c: Annotated[Box, 1], d: list[Box]):\n"
+                "    b.open()\n    c.unpack()\n    d.unpack()\n"
+            ),
+        }
+        assert _calls(tmp_path, files) == {
+            ("sym:a.py::f", "sym:m.py::Box.open"),
+            ("sym:a.py::f", "sym:m.py::Box.unpack"),
+        }
+
+    def test_value_from_an_unknown_call_may_be_a_project_class(self, tmp_path):
+        files = {
+            "m.py": "class Box:\n    def unpack(self): pass\n",
+            "a.py": "from m import Box\ndef f(b):\n    c = b.copy()\n    c.unpack()\n",
+        }
+        assert _calls(tmp_path, files, "possible_call") == {("sym:a.py::f", "sym:m.py::Box.unpack")}
+
+    def test_uses_without_a_call(self, tmp_path):
+        files = {
+            "m.py": (
+                "class Err(Exception): pass\ndef cb(x): pass\nclass A:\n    @property\n    def size(self): pass\n"
+                "    def f(self):\n        return self.size\n"
+            ),
+            "a.py": (
+                "from m import Err, cb, A\ndef g(xs, a: A):\n    try:\n        map(cb, xs)\n"
+                "    except Err:\n        return a.size\n"
+            ),
+        }
+        assert _calls(tmp_path, files, "reference") == {
+            ("sym:m.py::A.f", "sym:m.py::A.size"),
+            ("sym:a.py::g", "sym:m.py::cb"),
+            ("sym:a.py::g", "sym:m.py::Err"),
+            ("sym:a.py::g", "sym:m.py::A.size"),
+        }
+
+    def test_comprehension_and_lambda_names_stay_inside(self, tmp_path):
+        files = {"a.py": "def item(): pass\ndef f(xs):\n    item()\n    return [item for item in xs]\n"}
+        assert _calls(tmp_path, files) == {("sym:a.py::f", "sym:a.py::item")}
+        files = {
+            "a.py": "def item(): pass\ndef f(xs):\n    return [item() for item in xs], lambda item: item()\n"
+        }
+        assert _calls(tmp_path, files) == _calls(tmp_path, files, "reference") == set()
+
+    def test_definitions_in_with_and_for_blocks(self, tmp_path):
+        files = {"a.py": "def h(): pass\nwith h():\n    def f(): h()\nfor _ in h():\n    def g(): h()\n"}
+        assert _calls(tmp_path, files) == {
+            ("file:a.py", "sym:a.py::h"),
+            ("sym:a.py::f", "sym:a.py::h"),
+            ("sym:a.py::g", "sym:a.py::h"),
+        }
+
+    def test_standard_library_beats_a_sibling_file(self, tmp_path):
+        write_files(
+            tmp_path, {"pkg/__init__.py": "", "pkg/types.py": "", "pkg/a.py": "import types\nimport other\n"}
+        )
+        write_files(tmp_path, {"pkg/other.py": ""})
+        edges = _edges(parse_tree(tmp_path, pkg_root="proj"), "import")
+        assert edges == {("file:pkg/a.py", "file:pkg/other.py")}
+
+    def test_call_edges_carry_the_first_line(self, tmp_path):
+        write_files(tmp_path, {"a.py": "def f(): pass\n\ndef g():\n    x = 1\n    f()\n    f()\n"})
+        edges = parse_tree(tmp_path, pkg_root="p")["edges"]
+        assert [e["line"] for e in edges if e["kind"] == "call"] == [5]
 
     def test_receiver_type_from_constructor_and_annotation(self, tmp_path):
         calls = _calls(
@@ -258,7 +390,8 @@ class TestCallResolution:
 class TestImportResolution:
     def _imports(self, tmp_path, files):
         write_files(tmp_path, files)
-        return _edges(parse_tree(tmp_path, pkg_root="pkg"), "import")
+        edges = _edges(parse_tree(tmp_path, pkg_root="pkg"), "import")
+        return {(a, b) for a, b in edges if b.startswith("file:")}
 
     def test_relative_imports_resolve(self, tmp_path):
         imports = self._imports(
@@ -350,14 +483,14 @@ class TestImportResolution:
 
 class TestCoEditDetection:
     def test_pairs_and_counts(self, sample_project_path):
-        co_edits = _detect_co_edits(sample_project_path)
+        co_edits = detect_co_edits(sample_project_path).pairs
         assert co_edits == {
             ("sample_pkg/core.py", "sample_pkg/utils/db.py"): 1,
             ("sample_pkg/utils/db.py", "sample_pkg/utils/helpers.py"): 1,
         }
 
     def test_paths_are_relative_to_a_sub_tree(self, sample_pkg_path):
-        assert set(_detect_co_edits(sample_pkg_path)) == {
+        assert set(detect_co_edits(sample_pkg_path).pairs) == {
             ("core.py", "utils/db.py"),
             ("utils/db.py", "utils/helpers.py"),
         }
@@ -380,7 +513,7 @@ class TestCoEditDetection:
         commit_all(tmp_path, "initial import")
         write_files(tmp_path, {n: "x = 1\n" for n in names})
         commit_all(tmp_path, "reformat everything")
-        assert _detect_co_edits(tmp_path) == {}
+        assert detect_co_edits(tmp_path).pairs == {}
 
     def test_non_ascii_file_names_are_kept(self, tmp_path):
         write_files(tmp_path, {"café.py": "", "menu.py": ""})
@@ -388,33 +521,59 @@ class TestCoEditDetection:
         commit_all(tmp_path, "initial")
         write_files(tmp_path, {"café.py": "x = 1\n", "menu.py": "y = 1\n"})
         commit_all(tmp_path, "together")
-        assert _detect_co_edits(tmp_path) == {("café.py", "menu.py"): 1}
+        assert detect_co_edits(tmp_path).pairs == {("café.py", "menu.py"): 1}
 
     def test_no_git_repository_means_no_co_edits(self, tmp_path):
         write_files(tmp_path, {"a.py": "", "b.py": ""})
-        assert _detect_co_edits(tmp_path) == {}
+        assert detect_co_edits(tmp_path).pairs == {}
+
+
+class TestPathKinds:
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "tests/a.py",
+            "pkg/test_x.py",
+            "x_test.go",
+            "src/a.test.ts",
+            "web/__tests__/a.js",
+            "src/FooTest.java",
+            "conftest.py",
+            "lib/testing/util.py",
+        ],
+    )
+    def test_tests_are_recognised(self, path):
+        assert is_test_path(path)
+
+    @pytest.mark.parametrize(
+        "path", ["contest.py", "src/latest.ts", "attestation/a.py", "protest/x.go", "a/fastest.py"]
+    )
+    def test_lookalikes_are_not_tests(self, path):
+        assert not is_test_path(path)
+
+    @pytest.mark.parametrize(
+        "path,expected",
+        [
+            ("tests/test_a.py", True),
+            ("app/tests.py", True),
+            ("tests/conftest.py", False),
+            ("tests/helpers/factory.py", False),
+            ("src/a.spec.tsx", True),
+            ("src/__tests__/a.js", True),
+            ("test/fixtures/data.js", False),
+            ("pkg/x_test.go", True),
+        ],
+    )
+    def test_helpers_are_not_runnable(self, path, expected):
+        assert is_runnable_test(path) is expected
 
 
 class TestFileDiscovery:
     def _names(self, tree):
-        return [f.relative_to(tree).as_posix() for f in _iter_source_files(tree)]
+        return source_files(tree)
 
-    def test_discovers_python_typescript_and_javascript(self, tmp_path):
-        write_files(
-            tmp_path,
-            {
-                "a.py": "",
-                "b.ts": "",
-                "c.tsx": "",
-                "d.js": "",
-                "e.jsx": "",
-                "f.mjs": "",
-                "g.cjs": "",
-                "notes.md": "",
-                "data.json": "",
-            },
-        )
-        assert self._names(tmp_path) == [
+    def test_finds_source_files_and_nothing_else(self, tmp_path):
+        source = [
             "a.py",
             "b.ts",
             "c.tsx",
@@ -422,7 +581,14 @@ class TestFileDiscovery:
             "e.jsx",
             "f.mjs",
             "g.cjs",
+            "h.go",
+            "i.rs",
+            "j.vue",
+            "k.sql",
         ]
+        other = ["notes.md", "data.json", "app.min.js", "api_pb2.py", "logo.svg"]
+        write_files(tmp_path, dict.fromkeys(source + other, ""))
+        assert self._names(tmp_path) == source
 
     def test_skips_vendored_dirs_below_tree_only(self, tmp_path):
         tree = tmp_path / "venv" / "proj"  # tree itself lives under a 'venv' dir
@@ -560,27 +726,227 @@ class TestTypeScriptParsing:
         assert ("sym:b.js::run", "sym:a.js::one") in calls
         assert ("file:b.js", "file:a.js") in _edges(graph, "import")
 
-    def test_incremental_ts_cache_reuses_unchanged_files(self, tmp_path, monkeypatch):
-        write_files(tmp_path, {"a.ts": "export function one() { return 1; }\n"})
-        from ckg.graph import parser as parser_module
 
-        calls = []
-        real = parser_module._scan_ts_file
+class TestScriptModules:
+    """How imports of real TypeScript projects find their files."""
 
-        def counted(path, rel, rels):
-            calls.append(rel)
-            return real(path, rel, rels)
+    def _edges(self, tmp_path, files) -> tuple[set, set]:
+        write_files(tmp_path, files)
+        graph = parse_tree(tmp_path, pkg_root="p")
+        strip = lambda pairs: {(a.split(":", 1)[1], b.split(":", 1)[1]) for a, b in pairs}  # noqa: E731
+        return strip(_edges(graph, "import")), strip(_edges(graph, "call"))
 
-        monkeypatch.setattr(parser_module, "_scan_ts_file", counted)
-        first, cache = parser_module.parse_tree_cached(tmp_path, pkg_root="p")
-        assert calls == ["a.ts"]
-        second, cache2 = parser_module.parse_tree_cached(tmp_path, pkg_root="p", file_cache=cache)
-        assert calls == ["a.ts"]  # unchanged file served from the cache
-        assert second["nodes"] == first["nodes"]
-        write_files(tmp_path, {"a.ts": "export function two() { return 2; }\n"})
-        third, _ = parser_module.parse_tree_cached(tmp_path, pkg_root="p", file_cache=cache2)
-        assert calls == ["a.ts", "a.ts"]
-        assert "sym:a.ts::two" in third["nodes"]
+    def test_tsconfig_paths_with_comments_and_extends(self, tmp_path):
+        imports, calls = self._edges(
+            tmp_path,
+            {
+                "tsconfig.base.json": (
+                    '{\n  // shared\n  "compilerOptions": {"paths": {"@/*": ["./src/*"], "~cfg": ["./src/cfg.ts"],},},\n}'
+                ),
+                "web/tsconfig.json": '{"extends": "../tsconfig.base"}',
+                "src/db.ts": "export function open() {}\n",
+                "src/cfg.ts": "export const cfg = {};\n",
+                "web/page.ts": 'import { open } from "@/db";\nimport { cfg } from "~cfg";\nexport function go() { open(); }\n',
+            },
+        )
+        assert {("web/page.ts", "src/db.ts"), ("web/page.ts", "src/cfg.ts")} <= imports
+        assert calls == {("web/page.ts::go", "src/db.ts::open")}
+
+    def test_workspace_package_by_name(self, tmp_path):
+        imports, _ = self._edges(
+            tmp_path,
+            {
+                "packages/ui/package.json": '{"name": "@acme/ui", "main": "dist/index.js"}',
+                "packages/ui/src/index.ts": 'export * from "./button";\n',
+                "packages/ui/src/button.tsx": "export function Button() { return null; }\n",
+                "apps/web/main.ts": 'import { Button } from "@acme/ui";\nimport "@acme/ui/button";\nimport React from "react";\n',
+            },
+        )
+        assert ("apps/web/main.ts", "packages/ui/src/index.ts") in imports
+        assert ("apps/web/main.ts", "packages/ui/src/button.tsx") in imports
+        assert ("apps/web/main.ts", "packages/ui/src/button.tsx::Button") in imports  # through export *
+
+    def test_import_never_escapes_the_tree(self, tmp_path):
+        write_files(tmp_path, {"secret.ts": "export const s = 1;\n"})
+        imports, _ = self._edges(tmp_path / "proj", {"a.ts": 'import { s } from "../secret";\n'})
+        assert imports == set()
+
+    def test_components_hooks_and_wrapped_functions(self, tmp_path):
+        _, calls = self._edges(
+            tmp_path,
+            {
+                "button.tsx": "export const Button = memo(() => <b />);\nexport default forwardRef(function (p, r) { return null; });\n",
+                "page.tsx": (
+                    'import { Button } from "./button";\nimport * as ui from "./button";\n'
+                    "export function Page() { return <main><Button /><ui.Button>x</ui.Button></main>; }\n"
+                ),
+            },
+        )
+        assert calls == {("page.tsx::Page", "button.tsx::Button")}
+
+    def test_receivers_typed_by_constructor_field_and_return(self, tmp_path):
+        _, calls = self._edges(
+            tmp_path,
+            {
+                "db.ts": "export class Db { run() {} }\nexport function connect(): Promise<Db> { return null!; }\n",
+                "other.ts": "export class Other { run() {} }\n",
+                "svc.ts": (
+                    'import { Db, connect } from "./db";\nimport { Other } from "./other";\n'
+                    "export class Svc {\n"
+                    "  private extra: Other;\n"
+                    "  constructor(private readonly db: Db) {}\n"
+                    "  a = () => { this.db.run(); };\n"
+                    "  b() { this.extra.run(); }\n"
+                    "}\n"
+                    "export async function c() { const db = await connect(); db.run(); }\n"
+                ),
+            },
+        )
+        assert {
+            ("svc.ts::Svc.a", "db.ts::Db.run"),
+            ("svc.ts::Svc.b", "other.ts::Other.run"),
+            ("svc.ts::c", "db.ts::Db.run"),
+        } <= calls
+        assert ("svc.ts::Svc.a", "other.ts::Other.run") not in calls
+
+    def test_destructured_require_and_renamed_exports(self, tmp_path):
+        _, calls = self._edges(
+            tmp_path,
+            {
+                "a.js": "function one() {}\nfunction two() {}\nexport { two as deux };\nexport { one };\n",
+                "b.js": 'const { one: uno } = require("./a");\nimport { deux } from "./a";\nfunction go() { uno(); deux(); }\n',
+            },
+        )
+        assert calls == {("b.js::go", "a.js::one"), ("b.js::go", "a.js::two")}
+
+    def test_uses_without_a_call(self, tmp_path):
+        files = {
+            "m.ts": "export function cb() {}\nexport class Err {}\nexport class A { get size() { return 1 } }\n",
+            "a.ts": (
+                'import { cb, Err, A } from "./m";\nexport function g(xs: any[], a: A) {\n  xs.map(cb);\n'
+                "  if (xs instanceof Err) return a.size;\n  return { cb };\n}\n"
+            ),
+        }
+        assert _calls(tmp_path, files, "reference") == {
+            ("sym:a.ts::g", "sym:m.ts::cb"),
+            ("sym:a.ts::g", "sym:m.ts::Err"),
+            ("sym:a.ts::g", "sym:m.ts::A.size"),
+        }
+
+    def test_builtin_methods_and_shadowed_names(self, tmp_path):
+        files = {
+            "ctx.ts": "export class Ctx { set(k: string) {} header(k: string) {} }\nexport function open() {}\n",
+            "a.ts": (
+                'import { Ctx, open } from "./ctx";\nconst seen = new Map();\n'
+                "export function f(c: any, open: () => void) { seen.set(1); c.set(2); open(); c.header(3); }\n"
+            ),
+        }
+        _, calls = self._edges(tmp_path, files)
+        assert calls == set()
+        assert _calls(tmp_path, files, "possible_call") == {("sym:a.ts::f", "sym:ctx.ts::Ctx.header")}
+
+
+class TestDescriptions:
+    @pytest.mark.parametrize(
+        "doc,expected",
+        [
+            ("One line.", "One line."),
+            ("First\nsentence here. Second one.", "First sentence here."),
+            ("pkg.mod\n~~~~~~~\n\nWhat it does.\n\nMore.", "What it does."),
+            ("Billing rules\n=============\n\nDetails.", "Billing rules"),
+            ("Uses e.g. a cache, v1.2 only. Then more.", "Uses e.g. a cache, v1.2 only."),
+            ("", ""),
+        ],
+    )
+    def test_summary(self, doc, expected):
+        assert summary(doc) == expected
+
+    def _signatures(self, tmp_path, name, source):
+        write_files(tmp_path, {name: source})
+        nodes = parse_tree(tmp_path, pkg_root="p")["nodes"]
+        return [n["signature"] for n in nodes.values() if n["kind"] == "sym"]
+
+    def test_long_python_signature_keeps_names_and_drops_types(self, tmp_path):
+        source = (
+            "def short(a: int, *, b: str = 'x') -> bool: ...\n"
+            "def long(first: dict[str, list[int]], /, second: dict[str, list[int]] = None, *rest: str,"
+            " third: str = 'a rather long default', **extra: object) -> bool: ...\n"
+        )
+        assert self._signatures(tmp_path, "a.py", source) == [
+            "def short(a: int, *, b: str='x') -> bool",
+            "def long(first, /, second=None, *rest, third=…, **extra) -> bool",
+        ]
+
+    def test_script_signatures(self, tmp_path):
+        source = (
+            "export const f = async <T extends object>(a: T, b?: number): Promise<T> => a;\n"
+            "export type Alias<T> = { a: T };\n"
+            "export class Box<T> extends Base<T> { put({ a, b }: Record<string, unknown>, second: Map<string,"
+            " Map<string, number>>, third?: ReadonlyArray<string>): void {} }\n"
+        )
+        assert self._signatures(tmp_path, "a.ts", source) == [
+            "f(a: T, b?: number): Promise<T>",
+            "type Alias",
+            "class Box extends Base<T>",
+            "put({…}, second, third?): void",
+        ]
+
+
+class TestPythonValues:
+    def test_module_level_instance_is_followed_across_files(self, tmp_path):
+        calls = _calls(
+            tmp_path,
+            {
+                "db.py": "class Pool:\n    def lease(self): pass\n\npool = Pool()\n",
+                "other.py": "class Other:\n    def lease(self): pass\n",
+                "app.py": "from db import pool\nfrom other import Other\ndef go():\n    pool.lease()\n",
+            },
+        )
+        assert ("sym:app.py::go", "sym:db.py::Pool.lease") in calls
+        assert ("sym:app.py::go", "sym:other.py::Other.lease") not in calls
+
+    def test_return_annotation_types_the_receiver(self, tmp_path):
+        calls = _calls(
+            tmp_path,
+            {
+                "m.py": (
+                    "class A:\n    def go(self): pass\nclass B:\n    def go(self): pass\n"
+                    "def make() -> B: ...\ndef use():\n    x = make()\n    x.go()\n"
+                )
+            },
+        )
+        assert ("sym:m.py::use", "sym:m.py::B.go") in calls and (
+            "sym:m.py::use",
+            "sym:m.py::A.go",
+        ) not in calls
+
+    def test_module_level_call_belongs_to_the_file(self, tmp_path):
+        files = {"a.py": "def setup(): pass\n", "run.py": "from a import setup\nif True:\n    setup()\n"}
+        assert _calls(tmp_path, files) == {("file:run.py", "sym:a.py::setup")}
+
+    def test_definitions_under_if_and_try_are_symbols(self, tmp_path):
+        write_files(
+            tmp_path,
+            {
+                "m.py": "try:\n    import x\nexcept ImportError:\n    def a(): pass\nelse:\n    def b(): pass\nif 1:\n    class C: pass\n"
+            },
+        )
+        nodes = parse_tree(tmp_path, pkg_root="p")["nodes"]
+        assert {"sym:m.py::a", "sym:m.py::b", "sym:m.py::C"} <= set(nodes)
+
+
+class TestBulkCommits:
+    def test_limit_counts_files_that_no_longer_exist(self, tmp_path):
+        git(tmp_path, "init", "-q")
+        write_files(tmp_path, {"seed.py": ""})
+        commit_all(tmp_path, "initial")
+        names = [f"m{i}.py" for i in range(12)]
+        write_files(tmp_path, dict.fromkeys(names, "x = 1\n"))
+        commit_all(tmp_path, "sweep")
+        for name in names[2:]:
+            (tmp_path / name).unlink()
+        commit_all(tmp_path, "remove most")
+        assert detect_co_edits(tmp_path, known_files={"m0.py", "m1.py"}).pairs == {}
 
 
 class TestCoEditIncremental:
@@ -591,8 +957,8 @@ class TestCoEditIncremental:
         write_files(tmp_path, {"a.py": "x = 1\n", "b.py": "y = 1\n"})
         commit_all(tmp_path, "a+b")
         first_head = git(tmp_path, "rev-parse", "HEAD").strip()
-        assert _detect_co_edits(tmp_path) == {("a.py", "b.py"): 1}
-        assert _detect_co_edits(tmp_path, since=first_head) == {}
+        assert detect_co_edits(tmp_path).pairs == {("a.py", "b.py"): 1}
+        assert detect_co_edits(tmp_path, since=first_head).pairs == {}
         write_files(tmp_path, {"b.py": "y = 2\n", "c.py": "z = 1\n"})
         commit_all(tmp_path, "b+c")
-        assert _detect_co_edits(tmp_path, since=first_head) == {("b.py", "c.py"): 1}
+        assert detect_co_edits(tmp_path, since=first_head).pairs == {("b.py", "c.py"): 1}

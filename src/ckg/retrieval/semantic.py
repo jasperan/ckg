@@ -21,7 +21,7 @@ import os
 
 import numpy as np
 
-from ckg.retrieval.lexical import name_of
+from ckg.retrieval.lexical import symbol_name
 
 SEMANTIC_VERSION = 1
 # A semantic match is kept only if it scores at least this fraction of the
@@ -38,7 +38,7 @@ def semantic_enabled() -> bool:
 
 
 def _node_text(node_id: str, node: dict) -> str:
-    name = name_of(node_id)
+    name = symbol_name(node_id).removeprefix("file:")
     text = str(node.get("text", "") or "")
     return f"{name}. {text}" if text else name
 
